@@ -1,0 +1,137 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../src/Command.php';
+require __DIR__ . '/../src/GitRepository.php';
+require __DIR__ . '/../src/FolderExtraction.php';
+require __DIR__ . '/../src/Cli.php';
+require __DIR__ . '/extraction.php';
+
+use GitHelper\Cli;
+use GitHelper\GitRepository;
+
+function command(array $args, string $cwd, string $input = ''): string
+{
+    $process = proc_open($args, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $cwd);
+    fwrite($pipes[0], $input);
+    fclose($pipes[0]);
+    $output = stream_get_contents($pipes[1]);
+    $error = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    if (proc_close($process) !== 0) {
+        throw new RuntimeException($error ?: $output);
+    }
+    return $output;
+}
+
+function check(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+function rejects(callable $action, string $message): void
+{
+    try {
+        $action();
+    } catch (RuntimeException) {
+        return;
+    }
+    throw new RuntimeException($message);
+}
+
+function removeDirectory(string $path): void
+{
+    foreach (new FilesystemIterator($path) as $item) {
+        if ($item->isDir() && !$item->isLink()) {
+            removeDirectory($item->getPathname());
+        } else {
+            unlink($item->getPathname());
+        }
+    }
+    rmdir($path);
+}
+
+$temp = sys_get_temp_dir() . '/git-helper-test-' . bin2hex(random_bytes(6));
+mkdir($temp);
+$launch = $temp . '-launcher';
+mkdir($launch);
+$git = fn (array $args): string => command(array_merge(['git'], $args), $temp);
+$entry = dirname(__DIR__) . '/git-helper.php';
+try {
+    date_default_timezone_set('America/New_York');
+    check(Cli::parseDate('2026-11-21 14:30')->format('c') === '2026-11-21T14:30:00-05:00', 'Local date parsing failed.');
+    check(Cli::parseDate('2026-11-21T14:30:45Z')->getOffset() === 0, 'Explicit UTC parsing failed.');
+    foreach (['tomorrow', '2026-02-30 12:00', '2026-11-21 25:00', '', '2026-11-21'] as $invalid) {
+        rejects(fn () => Cli::parseDate($invalid), 'Accepted invalid date: ' . $invalid);
+    }
+    $file = $temp . '/file with spaces.txt';
+    file_put_contents($file, "original\n");
+    $timestamp = 1700000000;
+    touch($file, $timestamp);
+    check(Cli::fileDate('"' . $file . '"')->getTimestamp() === $timestamp, 'File mtime parsing failed.');
+    rejects(fn () => Cli::fileDate($temp), 'Accepted a directory as a file.');
+    rejects(fn () => Cli::fileDate($temp . '/missing'), 'Accepted a missing file.');
+
+    $git(['init', '-q']);
+    $git(['config', 'user.name', 'Test User']);
+    $git(['config', 'user.email', 'test@example.com']);
+    $git(['config', 'commit.gpgsign', 'false']);
+    $git(['config', 'core.hooksPath', $temp . '/no-hooks']);
+    $repo = new GitRepository($temp);
+    rejects(fn () => $repo->latest(), 'Accepted a repository without commits.');
+    $git(['add', '.']);
+    $git(['commit', '-qm', "Initial message\n\nKeep this body."]);
+    $before = $repo->latest();
+    $metadata = $git(['show', '-s', '--format=%an%n%ae%n%B%n%T', 'HEAD']);
+    file_put_contents($file, "staged\n");
+    file_put_contents($temp . '/new.txt', 'new staged file');
+    $git(['add', '.']);
+    file_put_contents($file, "unstaged\n");
+    $index = $git(['diff', '--cached', '--binary']);
+    $working = $git(['diff', '--binary']);
+    $status = $git(['status', '--porcelain']);
+    $date = Cli::parseDate('2024-04-05T06:07:08+02:00');
+    $after = $repo->amendDate($before['hash'], $date);
+    check($after !== $before['hash'], 'Commit ID did not change.');
+    check($metadata === $git(['show', '-s', '--format=%an%n%ae%n%B%n%T', 'HEAD']), 'Author, message, or tree changed.');
+    check($index === $git(['diff', '--cached', '--binary']), 'Staged changes changed.');
+    check($working === $git(['diff', '--binary']), 'Unstaged changes changed.');
+    check($status === $git(['status', '--porcelain']), 'Working tree status changed.');
+    $latest = $repo->latest();
+    check($latest['authorDate'] === $date->format('c') && $latest['commitDate'] === $date->format('c'), 'Both timestamps must match.');
+    rejects(fn () => $repo->amendDate($before['hash'], $date), 'Accepted a stale HEAD.');
+
+    $output = command([PHP_BINARY, $entry], $launch, "1\n\"$temp\"\n1\n2024-01-02 03:04:05\nn\n0\n");
+    check(str_contains($output, 'Cancelled.') && $repo->latest()['hash'] === $after, 'Cancellation changed HEAD.');
+    $output = command([PHP_BINARY, $entry], $launch, "9\n1\n$launch/missing\n$launch\n\"$temp\"\n2\n\"file with spaces.txt\"\ny\n0\n");
+    check(str_contains($output, 'Please enter 1, 2, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
+    check(substr_count($output, 'Cannot use that repository:') === 2, 'Invalid repository paths should allow retry.');
+    check(str_contains($output, 'Repository: ' . $repo->directory()), 'Preview omitted the selected repository.');
+    check((new DateTimeImmutable($repo->latest()['commitDate']))->getTimestamp() === filemtime($file), 'CLI did not use file mtime.');
+    check($index === $git(['diff', '--cached', '--binary']), 'CLI changed the index.');
+    mkdir($temp . '/subfolder');
+    $output = command([PHP_BINARY, $entry], $launch, "1\n$temp/subfolder\n1\n2024-01-02T03:04:05Z\ny\n0\n");
+    check(str_contains($output, 'Updated commit:'), 'Manual date workflow from outside the repository failed.');
+    check((new DateTimeImmutable($repo->latest()['authorDate']))->getTimestamp() === strtotime('2024-01-02T03:04:05Z'), 'Manual date was not applied to the selected repository: ' . $repo->latest()['authorDate']);
+    check($index === $git(['diff', '--cached', '--binary']), 'Manual CLI workflow changed the index.');
+    $currentHead = $repo->latest()['hash'];
+    $output = command([PHP_BINARY, $entry], $launch, "1\n\n0\n");
+    check(!str_contains($output, 'Change latest commit date') && $repo->latest()['hash'] === $currentHead, 'Blank repository input did not cancel.');
+    $output = command([PHP_BINARY, $entry], $launch, "1\n");
+    check(!str_contains($output, 'Change latest commit date'), 'EOF at repository prompt did not cancel.');
+    $output = command([PHP_BINARY, $entry], $temp, '');
+    check(str_contains($output, 'Git Helper'), 'EOF handling failed.');
+
+    // An empty latest commit must remain empty, even with staged work present.
+    $git(['commit', '--allow-empty', '--only', '-qm', 'Empty commit']);
+    $repo->amendDate($repo->latest()['hash'], $date);
+    check(trim($git(['diff', 'HEAD^', 'HEAD'])) === '', 'Empty commit gained file changes.');
+    echo "All tests passed: parsing, file dates, amend integrity, staged/unstaged preservation, stale HEAD, repository selection from outside the repo, invalid-path retries, subfolders, menus, cancellation, EOF, and empty commits.\n";
+    testFolderExtraction($launch, $entry);
+} finally {
+    removeDirectory($temp);
+    removeDirectory($launch);
+}

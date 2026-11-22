@@ -1,0 +1,12 @@
+# Tool documentation
+
+| Menu | Tool | Description |
+| --- | --- | --- |
+| 1 | [Change commit date](change-commit-date.md) | Set both timestamps of the latest commit, manually or using a file's modification time. |
+| 2 | [Extract folder](extract-folder.md) | Create an independent local repository from a monorepo folder and its relevant history. |
+
+Launch the helper from anywhere with `php /path/to/git-helper-cli/git-helper.php`, select a tool, and enter the repository folder path when prompted.
+
+Local repository paths can be absolute, relative to your launch directory, or start with `~/`. Matching single or double quotes around pasted paths are supported. A repository subfolder is accepted and resolved to its repository root. GitHub URLs are not accepted; clone the repository locally first.
+
+Each tool has its own guide covering its prompts, behavior, examples, and limitations. Choose `0` in the main menu to exit. An end-of-input signal cancels the current prompt and exits without waiting for more input.

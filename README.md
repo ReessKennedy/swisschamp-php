@@ -1,0 +1,43 @@
+# Git Helper
+
+A PHP command line utility with a numbered menu for common Git tasks. Run it from anywhere; each tool asks which local repository to use.
+
+```sh
+php /path/to/git-helper-cli/git-helper.php
+```
+
+## Tools
+
+| Menu | Tool | Guide |
+| --- | --- | --- |
+| 1 | Change the latest commit's date | [Change commit date](docs/change-commit-date.md) |
+| 2 | Extract a folder into a new repository with its history | [Extract folder](docs/extract-folder.md) |
+| 0 | Exit | |
+
+Each tool previews its operation before making changes. Confirmation defaults to cancel.
+
+## Requirements
+
+- PHP 8.1+ CLI and Git, available on your `PATH`.
+- Tool 2 also requires [git-filter-repo](https://github.com/newren/git-filter-repo). Install it with `brew install git-filter-repo` on macOS or `pipx install git-filter-repo` with pipx. Check availability with `git filter-repo --version`.
+
+No Composer packages are required. Tool 1 works without git-filter-repo. Tool 2 reports a missing dependency with installation instructions.
+
+## Development
+
+- `git-helper.php`: entry point.
+- `src/Cli.php`: menu, repository selection, prompts, and previews.
+- `src/GitRepository.php`: Git operations for a selected local repository.
+- `src/FolderExtraction.php`: validates an extraction, creates a separate clone, and filters its history.
+- `src/Command.php`: executes argument arrays without shell interpolation and captures output without pipe-buffer deadlocks.
+- `docs/`: one Markdown guide per tool; see the [documentation index](docs/README.md).
+
+To add a tool, add a numbered menu action, keep its operation in a separate class as needed, and add its guide to the tables above and in `docs/README.md`.
+
+Run the tests with all requirements installed:
+
+```sh
+php tests/run.php
+```
+
+The tests use temporary repositories. They cover date changes, staged/unstaged preservation, interactive repository selection, and actual history extraction with renames, deleted files, mixed commits, and source integrity. They do not amend or extract this project's repository.

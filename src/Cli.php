@@ -1,0 +1,256 @@
+<?php
+declare(strict_types=1);
+
+namespace GitHelper;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use RuntimeException;
+use Throwable;
+
+final class Cli
+{
+    public function run(): int
+    {
+        // Use the machine's local timezone unless the caller explicitly supplies TZ.
+        $zone = getenv('TZ');
+        if ($zone !== false && $zone !== '') {
+            try {
+                date_default_timezone_set((new DateTimeZone($zone))->getName());
+            } catch (Throwable) {
+                fwrite(STDERR, "Invalid TZ environment variable.\n");
+                return 1;
+            }
+        } else {
+            $local = @readlink('/etc/localtime');
+            if ($local !== false && str_contains($local, 'zoneinfo/')) {
+                date_default_timezone_set(explode('zoneinfo/', $local, 2)[1]);
+            }
+        }
+
+        while (true) {
+            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  0) Exit\n";
+            $choice = $this->ask('Choose an option: ');
+            if ($choice === null || $choice === '0') {
+                return 0;
+            }
+            if (!in_array($choice, ['1', '2'], true)) {
+                echo "Please enter 1, 2, or 0.\n";
+                continue;
+            }
+            try {
+                if ($choice === '1') {
+                    $this->changeDate();
+                } else {
+                    $this->extractFolder();
+                }
+            } catch (Throwable $error) {
+                fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
+            }
+        }
+    }
+
+    private function selectRepository(): ?GitRepository
+    {
+        while (true) {
+            $path = $this->ask('Repository folder path (blank to cancel): ');
+            if ($path === null || $path === '') {
+                return null;
+            }
+            try {
+                $directory = realpath(self::expandPath($path));
+                if ($directory === false || !is_dir($directory)) {
+                    throw new RuntimeException('That folder does not exist. Enter a local repository folder.');
+                }
+                $repository = new GitRepository($directory);
+                $repository->latest();
+                break;
+            } catch (RuntimeException $error) {
+                echo 'Cannot use that repository: ' . $error->getMessage() . "\n";
+            }
+        }
+        echo 'Selected repository: ' . $repository->directory() . "\n";
+        return $repository;
+    }
+
+    private function changeDate(): void
+    {
+        $repository = $this->selectRepository();
+        if ($repository === null) {
+            return;
+        }
+        $commit = $repository->latest();
+        while (true) {
+            echo "\nChange latest commit date\n  1) Enter a date manually\n  2) Use a file's modification date\n  0) Back\n";
+            $choice = $this->ask('Choose an option: ');
+            if ($choice === null || $choice === '0') {
+                return;
+            }
+            if (!in_array($choice, ['1', '2'], true)) {
+                echo "Please enter 1, 2, or 0.\n";
+                continue;
+            }
+            try {
+                if ($choice === '1') {
+                    echo 'Format: YYYY-MM-DD HH:MM[:SS] (optional Z or +HH:MM offset).' . "\n";
+                    echo 'Without an offset, timezone is ' . date_default_timezone_get() . ".\n";
+                    $value = $this->ask('New date (blank to cancel): ');
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+                    $date = self::parseDate($value);
+                } else {
+                    echo "Relative file paths start from the selected repository's root folder.\n";
+                    $value = $this->ask('File path (blank to cancel): ');
+                    if ($value === null || $value === '') {
+                        return;
+                    }
+                    $date = self::fileDate($value, $repository->directory());
+                }
+            } catch (RuntimeException $error) {
+                echo $error->getMessage() . "\n";
+                continue;
+            }
+            break;
+        }
+
+        echo "\nRepository: " . $repository->directory() . "\n";
+        echo 'Commit: ' . substr($commit['hash'], 0, 12) . ' ' . $commit['subject'] . "\n";
+        echo 'Author date:    ' . $commit['authorDate'] . "\n";
+        echo 'Committer date: ' . $commit['commitDate'] . "\n";
+        echo 'New date (both): ' . $date->format('Y-m-d H:i:s P') . "\n";
+        echo "This rewrites the latest commit and changes its ID. Staged changes are excluded.\n";
+        echo "If already pushed, updating the remote requires a force push; coordinate with collaborators.\n";
+        if (strtolower($this->ask('Apply this change? [y/N]: ') ?? '') !== 'y') {
+            echo "Cancelled.\n";
+            return;
+        }
+        $hash = $repository->amendDate($commit['hash'], $date);
+        echo 'Updated commit: ' . $hash . "\n";
+        echo 'Previous commit: ' . $commit['hash'] . " (also available in git reflog).\n";
+    }
+
+    private function extractFolder(): void
+    {
+        $repository = $this->selectRepository();
+        if ($repository === null) {
+            return;
+        }
+        FolderExtraction::requireDependency();
+        $branches = FolderExtraction::branches($repository);
+        echo "\nChoose a local branch. Only its reachable history will be extracted; tags and other branches are excluded.\n";
+        foreach ($branches as $i => $branch) {
+            echo '  ' . ($i + 1) . ') ' . $branch . "\n";
+        }
+        while (true) {
+            $choice = $this->ask('Branch number (blank to cancel): ');
+            if ($choice === null || $choice === '') {
+                return;
+            }
+            if (ctype_digit($choice) && isset($branches[(int) $choice - 1])) {
+                $branch = $branches[(int) $choice - 1];
+                break;
+            }
+            echo "Please choose a listed branch number.\n";
+        }
+        $folder = $this->ask('Folder to extract, relative to the repository root (blank to cancel): ');
+        if ($folder === null || $folder === '') {
+            return;
+        }
+        echo "If this folder used to live elsewhere, enter each previous folder path.\n";
+        echo "Those paths will also become the new root. Renames are not detected automatically.\n";
+        $previous = [];
+        while (true) {
+            $path = $this->ask('Previous folder path (blank when done): ');
+            if ($path === null) {
+                return;
+            }
+            if ($path === '') {
+                break;
+            }
+            $previous[] = self::unquotePath($path);
+        }
+        $destination = $this->ask('New repository folder path (must not exist; blank to cancel): ');
+        if ($destination === null || $destination === '') {
+            return;
+        }
+        $extraction = new FolderExtraction($repository, $branch, self::unquotePath($folder), $previous,
+            self::expandPath($destination));
+        echo "\nSource: " . $repository->directory() . "\n";
+        echo 'Branch: ' . $branch . " (only this branch's history; no tags)\n";
+        echo 'Folders mapped to the new root: ' . implode(', ', $extraction->paths) . "\n";
+        echo 'Destination: ' . $extraction->destination . "\n";
+        echo "A separate clone will be filtered. The source repository stays intact.\n";
+        echo "Only committed files are included. Authors and dates are retained; commit IDs change.\n";
+        echo "No GitHub repository will be created and nothing will be pushed.\n";
+        if (strtolower($this->ask('Create this repository? [y/N]: ') ?? '') !== 'y') {
+            echo "Cancelled.\n";
+            return;
+        }
+        $count = $extraction->run(static function (string $message): void {
+            echo $message . "\n";
+        });
+        echo 'Created repository: ' . $extraction->destination . "\n";
+        echo 'Retained commits: ' . $count . "\n";
+        echo "Review the files and git log before connecting a new remote.\n";
+    }
+
+    public static function parseDate(string $value): DateTimeImmutable
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?(?:\s?(?:Z|[+-]\d{2}:\d{2}))?$/D', $value)) {
+            throw new RuntimeException('Enter a date such as 2026-11-21 14:30:00 or 2026-11-21T14:30:00-05:00.');
+        }
+        try {
+            $date = new DateTimeImmutable($value);
+            $errors = DateTimeImmutable::getLastErrors();
+            if ($errors !== false && ($errors['warning_count'] || $errors['error_count'])) {
+                throw new RuntimeException('Invalid date or time.');
+            }
+            return $date;
+        } catch (Throwable $error) {
+            throw new RuntimeException('Invalid date or time.', 0, $error);
+        }
+    }
+
+    public static function fileDate(string $path, ?string $baseDirectory = null): DateTimeImmutable
+    {
+        $path = self::expandPath($path);
+        if ($baseDirectory !== null && !str_starts_with($path, '/')) {
+            $path = $baseDirectory . '/' . $path;
+        }
+        clearstatcache(true, $path);
+        if (!is_file($path) || ($modified = @filemtime($path)) === false) {
+            throw new RuntimeException('Cannot read that file. Enter a path to an existing file.');
+        }
+        return (new DateTimeImmutable('@' . $modified))->setTimezone(new DateTimeZone(date_default_timezone_get()));
+    }
+
+    private static function expandPath(string $path): string
+    {
+        $path = self::unquotePath($path);
+        if (str_starts_with($path, '~/')) {
+            $home = getenv('HOME');
+            if ($home === false) {
+                throw new RuntimeException('HOME is unavailable. Enter an absolute path.');
+            }
+            $path = $home . substr($path, 1);
+        }
+        return $path;
+    }
+
+    private static function unquotePath(string $path): string
+    {
+        if (strlen($path) >= 2 && (($path[0] === '"' && str_ends_with($path, '"'))
+            || ($path[0] === "'" && str_ends_with($path, "'")))) {
+            $path = substr($path, 1, -1);
+        }
+        return $path;
+    }
+
+    private function ask(string $prompt): ?string
+    {
+        echo $prompt;
+        $line = fgets(STDIN);
+        return $line === false ? null : trim($line);
+    }
+}
