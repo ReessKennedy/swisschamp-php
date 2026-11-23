@@ -29,13 +29,13 @@ final class Cli
         }
 
         while (true) {
-            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  3) Merge a repository into another repository\n  0) Exit\n";
+            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  3) Merge a repository into another repository\n  4) Search repository history for text\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;
             }
-            if (!in_array($choice, ['1', '2', '3'], true)) {
-                echo "Please enter 1, 2, 3, or 0.\n";
+            if (!in_array($choice, ['1', '2', '3', '4'], true)) {
+                echo "Please enter 1, 2, 3, 4, or 0.\n";
                 continue;
             }
             try {
@@ -43,8 +43,10 @@ final class Cli
                     $this->changeDate();
                 } elseif ($choice === '2') {
                     $this->extractFolder();
-                } else {
+                } elseif ($choice === '3') {
                     $this->mergeRepository();
+                } else {
+                    $this->searchHistory();
                 }
             } catch (Throwable $error) {
                 fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
@@ -239,6 +241,24 @@ final class Cli
         echo 'Merged repository. Merge commit: ' . $result['mergeHash'] . "\n";
         echo 'Rewritten source commits: ' . $result['sourceCommits'] . "\n";
         echo "The temporary import remote was removed. Review the destination history and files.\n";
+    }
+
+    private function searchHistory(): void
+    {
+        $repository = $this->selectRepository();
+        if ($repository === null) return;
+        $text = $this->ask('Text to search for (blank to cancel): ');
+        if ($text === null || $text === '') return;
+        $result = HistorySearch::search($repository, $text);
+        echo "\nTotal instances: " . $result['total'] . "\n";
+        if ($result['files'] === []) {
+            echo "Files: none\n";
+            return;
+        }
+        echo "Files:\n";
+        foreach ($result['files'] as $file => $count) {
+            echo '  ' . $file . ' (' . $count . ")\n";
+        }
     }
 
     public static function parseDate(string $value): DateTimeImmutable
