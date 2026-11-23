@@ -22,7 +22,7 @@ Check that Git can find it:
 git filter-repo --version
 ```
 
-The source must be a local repository with full history and at least one local branch. Shallow clones are rejected. To complete a shallow clone, fetch the missing history first, for example with `git -C /path/to/monorepo fetch --unshallow` when its remote has the full history.
+The source must be a local repository with full history, at least one local branch, and no uncommitted changes. The helper warns immediately and stops before the branch prompt when the source is dirty. Shallow clones are rejected. To complete a shallow clone, fetch the missing history first, for example with `git -C /path/to/monorepo fetch --unshallow` when its remote has the full history.
 
 ## Walkthrough
 

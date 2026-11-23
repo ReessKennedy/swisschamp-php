@@ -18,6 +18,11 @@ final class GitRepository
         return $this->directory;
     }
 
+    public function isClean(): bool
+    {
+        return trim($this->git(['status', '--porcelain', '--untracked-files=all'])) === '';
+    }
+
     /** @return array{hash: string, subject: string, authorDate: string, commitDate: string} */
     public function latest(): array
     {

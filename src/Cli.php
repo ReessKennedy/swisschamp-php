@@ -56,7 +56,7 @@ final class Cli
         }
     }
 
-    private function selectRepository(): ?GitRepository
+    private function selectRepository(bool $requireClean = false): ?GitRepository
     {
         while (true) {
             $path = $this->ask('Repository folder path (blank to cancel): ');
@@ -76,7 +76,17 @@ final class Cli
             }
         }
         echo 'Selected repository: ' . $repository->directory() . "\n";
+        if ($requireClean && !$repository->isClean()) {
+            $this->dirtyRepositoryWarning();
+            return null;
+        }
         return $repository;
+    }
+
+    private function dirtyRepositoryWarning(): void
+    {
+        echo "\033[31mWarning: this repository has uncommitted changes. Commit or stash them before using this command.\033[0m\n";
+        echo "No changes were made.\n";
     }
 
     private function changeDate(): void
@@ -147,6 +157,10 @@ final class Cli
             throw new RuntimeException('That source folder does not exist. Enter an absolute path to a folder in a local Git repository.');
         }
         $repository = new GitRepository($sourceFolder);
+        if (!$repository->isClean()) {
+            $this->dirtyRepositoryWarning();
+            return;
+        }
         $root = $repository->directory();
         if ($sourceFolder === $root || !str_starts_with($sourceFolder, $root . '/')) {
             throw new RuntimeException('The source path must be a folder inside the selected Git repository, not its root.');
@@ -197,7 +211,7 @@ final class Cli
     private function mergeRepository(): void
     {
         echo "\nDestination repository\n";
-        $destination = $this->selectRepository();
+        $destination = $this->selectRepository(true);
         if ($destination === null) {
             return;
         }
@@ -215,7 +229,7 @@ final class Cli
         $selectedPath = null;
         if ($scope === '1') {
             echo "\nIncoming repository\n";
-            $source = $this->selectRepository();
+            $source = $this->selectRepository(true);
             if ($source === null) {
                 return;
             }
@@ -229,6 +243,10 @@ final class Cli
                 throw new RuntimeException('That source file or folder does not exist. Enter an absolute path inside a local Git repository.');
             }
             $source = new GitRepository(is_dir($sourcePath) ? $sourcePath : dirname($sourcePath));
+            if (!$source->isClean()) {
+                $this->dirtyRepositoryWarning();
+                return;
+            }
             $root = $source->directory();
             if ($sourcePath === $root || !str_starts_with($sourcePath, $root . '/')) {
                 throw new RuntimeException('The source file or folder must be inside its Git repository, not at the repository root.');
@@ -310,7 +328,7 @@ final class Cli
 
     private function removeHistoryText(): void
     {
-        $repository = $this->selectRepository();
+        $repository = $this->selectRepository(true);
         if ($repository === null) {
             return;
         }

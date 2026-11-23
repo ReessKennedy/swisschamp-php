@@ -147,6 +147,11 @@ try {
     file_put_contents($temp . '/message.txt', "keep needle in this file\n");
     $git(['add', 'message.txt']);
     $git(['commit', '-qm', 'Commit message contains needle']);
+    file_put_contents($temp . '/message.txt', "uncommitted change\n");
+    $output = command([PHP_BINARY, $entry], $launch, "5\n$temp\nneedle\n0\n");
+    check(str_contains($output, "\033[31mWarning: this repository has uncommitted changes")
+        && !str_contains($output, 'Updated HEAD:'), 'Dirty repository warning was not shown immediately.');
+    $git(['reset', '--hard', '-q', 'HEAD']);
     $output = command([PHP_BINARY, $entry], $launch, "5\n$temp\nneedle\ny\n0\n");
     check(str_contains($output, 'Updated HEAD:') && !str_contains($git(['log', '--all', '--format=%B']), 'needle'),
         'CLI history removal workflow did not rewrite commit messages.');

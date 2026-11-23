@@ -10,7 +10,7 @@ Requires PHP 8.1+, Git, and [git-filter-repo](https://github.com/newren/git-filt
 
 1. Run `php /path/to/git-helper-cli/git-helper.php`.
 2. Select **3) Merge a repository or selected content into another repository**.
-3. Enter the destination repository path. It must have a local branch and a clean working tree.
+3. Enter the destination repository path. It must have a local branch and a clean working tree; the helper warns in red and stops immediately if it has uncommitted changes.
 4. Choose whether to import the entire repository or one file/folder.
 5. Enter the incoming repository path, or the absolute path to the source file/folder. For selected content, the helper discovers its containing repository automatically.
 6. Select the local branch to import.

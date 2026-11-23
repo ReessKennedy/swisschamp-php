@@ -74,6 +74,11 @@ function testFolderExtraction(string $root, string $entry): void
     check($repo->git(['show-ref']) === $refs && $repo->git(['diff', '--cached', '--binary']) === $index
         && $repo->git(['diff', '--binary']) === $working, 'Extraction modified the source.');
 
+    $output = command([PHP_BINARY, $entry], $root, "2\n\"$source/apps/tool\"\n");
+    check(str_contains($output, "\033[31mWarning: this repository has uncommitted changes")
+        && !str_contains($output, 'Choose a local branch.'), 'Dirty extraction did not stop immediately.');
+    $repo->git(['reset', '--hard', '-q', 'HEAD']);
+
     $simpleDestination = $root . '/current-path-only';
     (new FolderExtraction($repo, 'main', 'apps/tool', [], $simpleDestination))->run();
     $simple = new GitRepository($simpleDestination);
