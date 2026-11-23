@@ -11,9 +11,9 @@ Requires PHP 8.1+, Git, and [git-filter-repo](https://github.com/newren/git-filt
 1. Run `php /path/to/git-helper-cli/git-helper.php`.
 2. Select **3) Merge a repository or selected content into another repository**.
 3. Enter the destination repository path. It must have a local branch and a clean working tree.
-4. Enter the incoming repository path.
-5. Select the local branch to import.
-6. Choose whether to import the entire repository or one file/folder.
+4. Choose whether to import the entire repository or one file/folder.
+5. Enter the incoming repository path, or the repository containing the file/folder.
+6. Select the local branch to import.
 7. For an entire repository, enter a relative destination subfolder such as `packages/shared`. For selected content, enter its source path and exact destination path, such as `README.md` and `docs/shared-readme.md`.
 8. Review the preview and type `y` to merge.
 

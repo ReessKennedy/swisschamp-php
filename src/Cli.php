@@ -201,14 +201,27 @@ final class Cli
         if ($destination === null) {
             return;
         }
-        echo "\nIncoming repository\n";
+        echo "\nWhat should be imported?\n  1) Entire repository\n  2) One file or folder\n";
+        while (true) {
+            $scope = $this->ask('Import scope (blank to cancel): ');
+            if ($scope === null || $scope === '') {
+                return;
+            }
+            if (in_array($scope, ['1', '2'], true)) {
+                break;
+            }
+            echo "Please choose 1 or 2.\n";
+        }
+        echo $scope === '1'
+            ? "\nIncoming repository\n"
+            : "\nSource repository containing the file or folder\n";
         $source = $this->selectRepository();
         if ($source === null) {
             return;
         }
         FolderExtraction::requireDependency();
         $branches = FolderExtraction::branches($source);
-        echo "\nChoose the local source branch to import. Its history will be rewritten under the selected folder.\n";
+        echo "\nChoose the local source branch to import. Its history will be rewritten under the selected path.\n";
         foreach ($branches as $i => $branch) {
             echo '  ' . ($i + 1) . ') ' . $branch . "\n";
         }
@@ -222,17 +235,6 @@ final class Cli
                 break;
             }
             echo "Please choose a listed branch number.\n";
-        }
-        echo "\nWhat should be imported?\n  1) Entire repository\n  2) One file or folder\n";
-        while (true) {
-            $scope = $this->ask('Import scope (blank to cancel): ');
-            if ($scope === null || $scope === '') {
-                return;
-            }
-            if (in_array($scope, ['1', '2'], true)) {
-                break;
-            }
-            echo "Please choose 1 or 2.\n";
         }
         $destinationPath = null;
         $selectedPath = null;
