@@ -53,9 +53,15 @@ function testRepositoryMerge(string $root, string $entry): void
 
     $cliDestinationPath = $root . '/cli combined';
     $output = command([PHP_BINARY, $entry], $root,
-        "3\n\"$destinationPath\"\n\"$sourcePath\"\n1\nlibs/incoming\ny\n0\n");
+        "3\n\"$destinationPath\"\n\"$sourcePath\"\n1\n1\nlibs/incoming\ny\n0\n");
     check(str_contains($output, 'Merged repository.') && is_file($destinationPath . '/libs/incoming/README.md'),
         'CLI repository merge failed: ' . $output);
     check(!file_exists($cliDestinationPath), 'CLI merge created an unexpected destination.');
-    echo "Repository merge tests passed: rewritten history, prefix import, source preservation, merge commit, cleanup, dirty destination rejection, and CLI.\n";
+
+    $output = command([PHP_BINARY, $entry], $root,
+        "3\n\"$destinationPath\"\n\"$sourcePath\"\n1\n2\nREADME.md\ndocs/incoming.md\ny\n0\n");
+    check(str_contains($output, 'Merged repository.')
+        && file_get_contents($destinationPath . '/docs/incoming.md') === "Incoming project\nUpdated\n",
+        'CLI selected-path merge failed: ' . $output);
+    echo "Repository merge tests passed: rewritten history, prefix import, selected file import, source preservation, merge commit, cleanup, dirty destination rejection, and CLI.\n";
 }

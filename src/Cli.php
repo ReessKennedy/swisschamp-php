@@ -223,17 +223,50 @@ final class Cli
             }
             echo "Please choose a listed branch number.\n";
         }
-        $prefix = $this->ask('Destination subfolder for the incoming repository (blank to cancel): ');
-        if ($prefix === null || $prefix === '') {
-            return;
+        echo "\nWhat should be imported?\n  1) Entire repository\n  2) One file or folder\n";
+        while (true) {
+            $scope = $this->ask('Import scope (blank to cancel): ');
+            if ($scope === null || $scope === '') {
+                return;
+            }
+            if (in_array($scope, ['1', '2'], true)) {
+                break;
+            }
+            echo "Please choose 1 or 2.\n";
         }
-        $merge = new RepositoryMerge($destination, $source, $branch, self::unquotePath($prefix));
+        $destinationPath = null;
+        $selectedPath = null;
+        if ($scope === '1') {
+            $destinationPath = $this->ask('Destination subfolder for the incoming repository (blank to cancel): ');
+            if ($destinationPath === null || $destinationPath === '') {
+                return;
+            }
+        } else {
+            $sourcePath = $this->ask('Source file or folder path, relative to its repository root (blank to cancel): ');
+            if ($sourcePath === null || $sourcePath === '') {
+                return;
+            }
+            $destinationPath = $this->ask('Destination file or folder path, relative to the repository root (blank to cancel): ');
+            if ($destinationPath === null || $destinationPath === '') {
+                return;
+            }
+            $selectedPath = [
+                'source' => self::unquotePath($sourcePath),
+                'destination' => self::unquotePath($destinationPath),
+            ];
+        }
+        $merge = new RepositoryMerge($destination, $source, $branch, self::unquotePath($destinationPath), $selectedPath);
         echo "\nDestination: " . $destination->directory() . " (branch " . $merge->destinationBranch . ")\n";
         echo "Incoming repository: " . $source->directory() . " (branch " . $branch . ")\n";
-        echo 'Incoming files will be placed under: ' . $merge->prefix . "/\n";
+        if ($scope === '1') {
+            echo 'Incoming files will be placed under: ' . $merge->destinationPath . "/\n";
+        } else {
+            echo 'Incoming path: ' . $selectedPath['source'] . "\n";
+            echo 'Destination path: ' . $merge->destinationPath . "\n";
+        }
         echo "The source repository stays untouched. Its commit IDs will change because its paths are being rewritten.\n";
         echo "The destination must remain clean while the merge runs.\n";
-        if (strtolower($this->ask('Merge this repository? [y/N]: ') ?? '') !== 'y') {
+        if (strtolower($this->ask('Merge this content? [y/N]: ') ?? '') !== 'y') {
             echo "Cancelled.\n";
             return;
         }

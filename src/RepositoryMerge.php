@@ -8,7 +8,7 @@ use Throwable;
 
 final class RepositoryMerge
 {
-    public readonly string $prefix;
+    public readonly string $destinationPath;
     public readonly string $destinationBranch;
     private string $sourceHead;
     private string $destinationHead;
@@ -17,7 +17,9 @@ final class RepositoryMerge
         public readonly GitRepository $destination,
         public readonly GitRepository $source,
         public readonly string $sourceBranch,
-        string $prefix,
+        string $destinationPath,
+        /** @var null|array{source: string, destination: string} $selectedPath */
+        ?array $selectedPath = null,
     ) {
         if ($destination->directory() === $source->directory()) {
             throw new RuntimeException('Choose two different repositories.');
@@ -36,13 +38,27 @@ final class RepositoryMerge
         if (trim($destination->git(['status', '--porcelain', '--untracked-files=all'])) !== '') {
             throw new RuntimeException('The destination repository has uncommitted changes. Commit or stash them before merging.');
         }
-        $this->prefix = self::normalizePrefix($prefix);
         $this->sourceHead = trim($source->git(['rev-parse', 'refs/heads/' . $sourceBranch]));
         $this->destinationHead = trim($destination->git(['rev-parse', 'HEAD']));
         if (trim($source->git(['rev-parse', '--is-bare-repository'])) === 'true') {
             throw new RuntimeException('The source repository must have a working tree.');
         }
+        if ($selectedPath === null) {
+            $this->destinationPath = self::normalizePath($destinationPath, 'destination subfolder');
+            return;
+        }
+        $sourcePath = self::normalizePath($selectedPath['source'], 'source path');
+        $targetPath = self::normalizePath($selectedPath['destination'], 'destination path');
+        $type = trim($source->git(['cat-file', '-t', $this->sourceHead . ':' . $sourcePath]));
+        if (!in_array($type, ['blob', 'tree'], true)) {
+            throw new RuntimeException('The selected source path must exist as a committed file or folder on the chosen branch.');
+        }
+        $this->destinationPath = $targetPath;
+        $this->selectedPath = ['source' => $sourcePath, 'destination' => $targetPath, 'type' => $type];
     }
+
+    /** @var null|array{source: string, destination: string, type: string} */
+    private ?array $selectedPath = null;
 
     /** @return array{mergeHash: string, sourceCommits: int} */
     public function run(?callable $progress = null): array
@@ -64,8 +80,16 @@ final class RepositoryMerge
             if ($copy->latest()['hash'] !== $this->sourceHead) {
                 throw new RuntimeException('The source branch changed while cloning. Start again.');
             }
-            $progress && $progress('Rewriting source history under ' . $this->prefix . '/...');
-            $copy->git(['filter-repo', '--to-subdirectory-filter', $this->prefix]);
+            if ($this->selectedPath === null) {
+                $progress && $progress('Rewriting source history under ' . $this->destinationPath . '/...');
+                $copy->git(['filter-repo', '--to-subdirectory-filter', $this->destinationPath]);
+            } else {
+                $progress && $progress('Filtering source history to ' . $this->selectedPath['source'] . '...');
+                $sourcePath = $this->selectedPath['source'] . ($this->selectedPath['type'] === 'tree' ? '/' : '');
+                $destinationPath = $this->selectedPath['destination'] . ($this->selectedPath['type'] === 'tree' ? '/' : '');
+                $copy->git(['filter-repo', '--path', $this->selectedPath['source'], '--path-rename',
+                    $sourcePath . ':' . $destinationPath]);
+            }
             $sourceCommits = (int) trim($copy->git(['rev-list', '--count', 'HEAD']));
 
             $progress && $progress('Merging the rewritten history into the destination...');
@@ -111,14 +135,14 @@ final class RepositoryMerge
         }
     }
 
-    private static function normalizePrefix(string $prefix): string
+    private static function normalizePath(string $path, string $label): string
     {
-        $prefix = rtrim($prefix, '/');
-        if ($prefix === '' || str_starts_with($prefix, '/') || preg_match('/[\x00-\x1f:\\\\]/', $prefix)
-            || array_intersect(explode('/', $prefix), ['', '.', '..', '.git'])) {
-            throw new RuntimeException('Use a relative destination folder path, without ., .., colon, or backslash components.');
+        $path = rtrim($path, '/');
+        if ($path === '' || str_starts_with($path, '/') || preg_match('/[\x00-\x1f:\\\\]/', $path)
+            || array_intersect(explode('/', $path), ['', '.', '..', '.git'])) {
+            throw new RuntimeException('Use a relative ' . $label . ' without ., .., colon, or backslash components.');
         }
-        return $prefix;
+        return $path;
     }
 
     private static function removeTemporaryDirectory(string $directory): void
