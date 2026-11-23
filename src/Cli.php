@@ -29,20 +29,22 @@ final class Cli
         }
 
         while (true) {
-            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  0) Exit\n";
+            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  3) Merge a repository into another repository\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;
             }
-            if (!in_array($choice, ['1', '2'], true)) {
-                echo "Please enter 1, 2, or 0.\n";
+            if (!in_array($choice, ['1', '2', '3'], true)) {
+                echo "Please enter 1, 2, 3, or 0.\n";
                 continue;
             }
             try {
                 if ($choice === '1') {
                     $this->changeDate();
-                } else {
+                } elseif ($choice === '2') {
                     $this->extractFolder();
+                } else {
+                    $this->mergeRepository();
                 }
             } catch (Throwable $error) {
                 fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
@@ -186,6 +188,57 @@ final class Cli
         echo 'Created repository: ' . $extraction->destination . "\n";
         echo 'Retained commits: ' . $count . "\n";
         echo "Review the files and git log before connecting a new remote.\n";
+    }
+
+    private function mergeRepository(): void
+    {
+        echo "\nDestination repository\n";
+        $destination = $this->selectRepository();
+        if ($destination === null) {
+            return;
+        }
+        echo "\nIncoming repository\n";
+        $source = $this->selectRepository();
+        if ($source === null) {
+            return;
+        }
+        FolderExtraction::requireDependency();
+        $branches = FolderExtraction::branches($source);
+        echo "\nChoose the local source branch to import. Its history will be rewritten under the selected folder.\n";
+        foreach ($branches as $i => $branch) {
+            echo '  ' . ($i + 1) . ') ' . $branch . "\n";
+        }
+        while (true) {
+            $choice = $this->ask('Source branch number (blank to cancel): ');
+            if ($choice === null || $choice === '') {
+                return;
+            }
+            if (ctype_digit($choice) && isset($branches[(int) $choice - 1])) {
+                $branch = $branches[(int) $choice - 1];
+                break;
+            }
+            echo "Please choose a listed branch number.\n";
+        }
+        $prefix = $this->ask('Destination subfolder for the incoming repository (blank to cancel): ');
+        if ($prefix === null || $prefix === '') {
+            return;
+        }
+        $merge = new RepositoryMerge($destination, $source, $branch, self::unquotePath($prefix));
+        echo "\nDestination: " . $destination->directory() . " (branch " . $merge->destinationBranch . ")\n";
+        echo "Incoming repository: " . $source->directory() . " (branch " . $branch . ")\n";
+        echo 'Incoming files will be placed under: ' . $merge->prefix . "/\n";
+        echo "The source repository stays untouched. Its commit IDs will change because its paths are being rewritten.\n";
+        echo "The destination must remain clean while the merge runs.\n";
+        if (strtolower($this->ask('Merge this repository? [y/N]: ') ?? '') !== 'y') {
+            echo "Cancelled.\n";
+            return;
+        }
+        $result = $merge->run(static function (string $message): void {
+            echo $message . "\n";
+        });
+        echo 'Merged repository. Merge commit: ' . $result['mergeHash'] . "\n";
+        echo 'Rewritten source commits: ' . $result['sourceCommits'] . "\n";
+        echo "The temporary import remote was removed. Review the destination history and files.\n";
     }
 
     public static function parseDate(string $value): DateTimeImmutable
