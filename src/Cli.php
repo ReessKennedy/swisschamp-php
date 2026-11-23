@@ -29,7 +29,7 @@ final class Cli
         }
 
         while (true) {
-            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  3) Merge a repository into another repository\n  4) Search repository history for text\n  5) Remove text from repository history\n  0) Exit\n";
+            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  3) Merge a repository or selected content into another repository\n  4) Search repository history for text\n  5) Remove text from repository history\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;

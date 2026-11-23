@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | 1 | [01 — Change commit date](commands/01-change-commit-date.md) | Set both timestamps of the latest commit, manually or using a file's modification time. |
 | 2 | [02 — Extract folder](commands/02-extract-folder.md) | Create an independent local repository from a monorepo folder and its relevant history. |
-| 3 | [03 — Merge repository](commands/03-merge-repository.md) | Import a related repository under a subfolder with rewritten, integrated history. |
+| 3 | [03 — Merge repository or content](commands/03-merge-repository.md) | Import a related repository or selected content with rewritten, integrated history. |
 | 4 | [04 — Search history](commands/04-search-history.md) | Search reachable Git history for text, including files that were later deleted. |
 | 5 | [05 — Remove history text](commands/05-remove-history-text.md) | Rewrite local history to remove literal text from files and commit messages. |
 

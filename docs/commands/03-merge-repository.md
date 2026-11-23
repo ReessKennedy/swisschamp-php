@@ -1,4 +1,4 @@
-# 03 — Merge a repository into another repository
+# 03 — Merge a repository or selected content into another repository
 
 Import one related repository, file, or folder into a destination repository while preserving its committed history. The source history is rewritten in a temporary clone so its commits naturally live at the chosen destination path, then merged into the destination.
 
@@ -9,7 +9,7 @@ Requires PHP 8.1+, Git, and [git-filter-repo](https://github.com/newren/git-filt
 ## Walkthrough
 
 1. Run `php /path/to/git-helper-cli/git-helper.php`.
-2. Select **3) Merge a repository into another repository**.
+2. Select **3) Merge a repository or selected content into another repository**.
 3. Enter the destination repository path. It must have a local branch and a clean working tree.
 4. Enter the incoming repository path.
 5. Select the local branch to import.

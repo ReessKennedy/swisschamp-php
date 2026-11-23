@@ -12,7 +12,7 @@ php /path/to/git-helper-cli/git-helper.php
 | --- | --- | --- |
 | 1 | Change the latest commit's date | [01 — Change commit date](docs/commands/01-change-commit-date.md) |
 | 2 | Extract a folder into a new repository with its history | [02 — Extract folder](docs/commands/02-extract-folder.md) |
-| 3 | Merge a repository or selected content into another repository | [03 — Merge repository](docs/commands/03-merge-repository.md) |
+| 3 | Merge a repository or selected content into another repository | [03 — Merge repository or content](docs/commands/03-merge-repository.md) |
 | 4 | Search repository history for text | [04 — Search history](docs/commands/04-search-history.md) |
 | 5 | Remove text from repository history | [05 — Remove history text](docs/commands/05-remove-history-text.md) |
 | 0 | Exit | |
