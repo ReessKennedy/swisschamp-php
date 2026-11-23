@@ -6,6 +6,7 @@
 | 2 | [02 — Extract folder](commands/02-extract-folder.md) | Create an independent local repository from a monorepo folder and its relevant history. |
 | 3 | [03 — Merge repository](commands/03-merge-repository.md) | Import a related repository under a subfolder with rewritten, integrated history. |
 | 4 | [04 — Search history](commands/04-search-history.md) | Search reachable Git history for text, including files that were later deleted. |
+| 5 | [05 — Remove history text](commands/05-remove-history-text.md) | Rewrite local history to remove literal text from files and commit messages. |
 
 Launch the helper from anywhere with `php /path/to/git-helper-cli/git-helper.php`, select a tool, and follow its prompts.
 

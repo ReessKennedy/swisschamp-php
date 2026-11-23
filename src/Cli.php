@@ -29,13 +29,13 @@ final class Cli
         }
 
         while (true) {
-            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  3) Merge a repository into another repository\n  4) Search repository history for text\n  0) Exit\n";
+            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  3) Merge a repository into another repository\n  4) Search repository history for text\n  5) Remove text from repository history\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;
             }
-            if (!in_array($choice, ['1', '2', '3', '4'], true)) {
-                echo "Please enter 1, 2, 3, 4, or 0.\n";
+            if (!in_array($choice, ['1', '2', '3', '4', '5'], true)) {
+                echo "Please enter 1, 2, 3, 4, 5, or 0.\n";
                 continue;
             }
             try {
@@ -45,8 +45,10 @@ final class Cli
                     $this->extractFolder();
                 } elseif ($choice === '3') {
                     $this->mergeRepository();
-                } else {
+                } elseif ($choice === '4') {
                     $this->searchHistory();
+                } else {
+                    $this->removeHistoryText();
                 }
             } catch (Throwable $error) {
                 fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
@@ -259,6 +261,31 @@ final class Cli
         foreach ($result['files'] as $file => $count) {
             echo '  ' . $file . ' (' . $count . ")\n";
         }
+    }
+
+    private function removeHistoryText(): void
+    {
+        $repository = $this->selectRepository();
+        if ($repository === null) {
+            return;
+        }
+        $text = $this->ask('Text to remove from history (blank to cancel): ');
+        if ($text === null || $text === '') {
+            return;
+        }
+        $removal = new HistoryRemoval($repository, $text);
+        echo "\nRepository: " . $repository->directory() . "\n";
+        echo "The literal text will be removed from every reachable historical file and commit message.\n";
+        echo "This rewrites all local branches and tags, changes commit IDs, removes the configured origin, and cannot be undone from the repository itself.\n";
+        echo "Make a backup before continuing if you may need the original history.\n";
+        if (strtolower($this->ask('Rewrite this repository? [y/N]: ') ?? '') !== 'y') {
+            echo "Cancelled.\n";
+            return;
+        }
+        $result = $removal->run();
+        echo 'Updated HEAD: ' . $result['after'] . "\n";
+        echo 'Previous HEAD: ' . $result['before'] . " (keep a separate backup if recovery is needed).\n";
+        echo "Review all branches and tags before pushing rewritten history with force-with-lease.\n";
     }
 
     public static function parseDate(string $value): DateTimeImmutable
