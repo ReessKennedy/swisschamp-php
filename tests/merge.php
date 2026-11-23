@@ -59,7 +59,7 @@ function testRepositoryMerge(string $root, string $entry): void
     check(!file_exists($cliDestinationPath), 'CLI merge created an unexpected destination.');
 
     $output = command([PHP_BINARY, $entry], $root,
-        "3\n\"$destinationPath\"\n2\n\"$sourcePath\"\n1\nREADME.md\ndocs/incoming.md\ny\n0\n");
+        "3\n\"$destinationPath\"\n2\n\"$sourcePath/README.md\"\n1\ndocs/incoming.md\ny\n0\n");
     check(str_contains($output, 'Merged repository.')
         && file_get_contents($destinationPath . '/docs/incoming.md') === "Incoming project\nUpdated\n",
         'CLI selected-path merge failed: ' . $output);

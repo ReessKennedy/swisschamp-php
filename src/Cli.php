@@ -212,12 +212,30 @@ final class Cli
             }
             echo "Please choose 1 or 2.\n";
         }
-        echo $scope === '1'
-            ? "\nIncoming repository\n"
-            : "\nSource repository containing the file or folder\n";
-        $source = $this->selectRepository();
-        if ($source === null) {
-            return;
+        $selectedPath = null;
+        if ($scope === '1') {
+            echo "\nIncoming repository\n";
+            $source = $this->selectRepository();
+            if ($source === null) {
+                return;
+            }
+        } else {
+            $sourceInput = $this->ask('Source file or folder path (absolute path, blank to cancel): ');
+            if ($sourceInput === null || $sourceInput === '') {
+                return;
+            }
+            $sourcePath = realpath(self::expandPath($sourceInput));
+            if ($sourcePath === false || (!is_file($sourcePath) && !is_dir($sourcePath))) {
+                throw new RuntimeException('That source file or folder does not exist. Enter an absolute path inside a local Git repository.');
+            }
+            $source = new GitRepository(is_dir($sourcePath) ? $sourcePath : dirname($sourcePath));
+            $root = $source->directory();
+            if ($sourcePath === $root || !str_starts_with($sourcePath, $root . '/')) {
+                throw new RuntimeException('The source file or folder must be inside its Git repository, not at the repository root.');
+            }
+            $selectedPath = ['source' => ltrim(substr($sourcePath, strlen($root)), '/')];
+            echo 'Selected source repository: ' . $root . "\n";
+            echo 'Selected source path: ' . $selectedPath['source'] . "\n";
         }
         FolderExtraction::requireDependency();
         $branches = FolderExtraction::branches($source);
@@ -237,29 +255,21 @@ final class Cli
             echo "Please choose a listed branch number.\n";
         }
         $destinationPath = null;
-        $selectedPath = null;
         if ($scope === '1') {
             $destinationPath = $this->ask('Destination subfolder for the incoming repository (blank to cancel): ');
             if ($destinationPath === null || $destinationPath === '') {
                 return;
             }
         } else {
-            $sourcePath = $this->ask('Source file or folder path, relative to its repository root (blank to cancel): ');
-            if ($sourcePath === null || $sourcePath === '') {
-                return;
-            }
             $destinationPath = $this->ask('Destination file or folder path, relative to the repository root (blank to cancel): ');
             if ($destinationPath === null || $destinationPath === '') {
                 return;
             }
-            $selectedPath = [
-                'source' => self::unquotePath($sourcePath),
-                'destination' => self::unquotePath($destinationPath),
-            ];
+            $selectedPath['destination'] = self::unquotePath($destinationPath);
         }
         $merge = new RepositoryMerge($destination, $source, $branch, self::unquotePath($destinationPath), $selectedPath);
         echo "\nDestination: " . $destination->directory() . " (branch " . $merge->destinationBranch . ")\n";
-        echo "Incoming repository: " . $source->directory() . " (branch " . $branch . ")\n";
+        echo "Source repository: " . $source->directory() . " (branch " . $branch . ")\n";
         if ($scope === '1') {
             echo 'Incoming files will be placed under: ' . $merge->destinationPath . "/\n";
         } else {
