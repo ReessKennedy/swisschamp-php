@@ -10,8 +10,8 @@ php /path/to/git-helper-cli/git-helper.php
 
 | Menu | Tool | Guide |
 | --- | --- | --- |
-| 1 | Change the latest commit's date | [Change commit date](docs/change-commit-date.md) |
-| 2 | Extract a folder into a new repository with its history | [Extract folder](docs/extract-folder.md) |
+| 1 | Change the latest commit's date | [01 — Change commit date](docs/commands/01-change-commit-date.md) |
+| 2 | Extract a folder into a new repository with its history | [02 — Extract folder](docs/commands/02-extract-folder.md) |
 | 0 | Exit | |
 
 Each tool previews its operation before making changes. Confirmation defaults to cancel.
@@ -30,9 +30,9 @@ No Composer packages are required. Tool 1 works without git-filter-repo. Tool 2 
 - `src/GitRepository.php`: Git operations for a selected local repository.
 - `src/FolderExtraction.php`: validates an extraction, creates a separate clone, and filters its history.
 - `src/Command.php`: executes argument arrays without shell interpolation and captures output without pipe-buffer deadlocks.
-- `docs/`: one Markdown guide per tool; see the [documentation index](docs/README.md).
+- `docs/commands/`: numbered Markdown guides for each tool; see the [documentation index](docs/README.md).
 
-To add a tool, add a numbered menu action, keep its operation in a separate class as needed, and add its guide to the tables above and in `docs/README.md`.
+To add a tool, add a numbered menu action, keep its operation in a separate class as needed, and add its numbered guide to `docs/commands/` and the documentation indexes.
 
 Run the tests with all requirements installed:
 

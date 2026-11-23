@@ -1,4 +1,4 @@
-# Tool 2: Extract a folder into a new repository
+# 02 — Extract a folder into a new repository
 
 Create an independent local Git repository from a folder in a larger repository, preserving its relevant committed history. Repeat the workflow for each folder you want to split out. The source monorepo is left intact.
 
@@ -28,16 +28,14 @@ The source must be a local repository with full history and at least one local b
 
 1. Run `php /path/to/git-helper-cli/git-helper.php` from any directory.
 2. Select **2) Extract a folder into a new repository**.
-3. Enter the monorepo's local folder path.
-4. Select a local branch by number. Only the history reachable from that branch is included; other branches and tags are excluded.
-5. Enter the folder to extract, relative to the monorepo root, such as `apps/invoice-tool`. It must exist as a committed folder at the selected branch's tip.
-6. If the folder previously had other locations, enter those paths one per prompt. Press Enter when done, or immediately if there are none.
-7. Enter a new destination folder path outside the source repository. Its parent directory must already exist, and the destination itself must not exist, even as an empty directory.
-8. Review the source, branch, included paths, and destination. Type `y` to create the new repository; any other response cancels.
+3. Enter the absolute path to the source folder inside the existing repository, such as `/path/to/monorepo/apps/invoice-tool`.
+4. Select a local branch by number.
+5. Enter a new destination folder path outside the source repository. Its parent directory must already exist, and the destination itself must not exist, even as an empty directory.
+6. Review the source repository, branch, extracted folder, and destination. Type `y` to create the new repository; any other response cancels.
 
-Repository and destination paths support spaces, surrounding quotes, and `~/`. Relative destination paths start from where you launched the helper. Included folder paths are always relative to the monorepo root and support surrounding quotes; absolute paths, traversal components, overlapping folders, colons, and backslashes are rejected.
+Only committed history reachable from the selected local branch is included; other branches and tags are excluded. The source folder path and destination path support spaces, surrounding quotes, and `~/`. The source folder must be inside a Git repository; its containing repository is detected automatically.
 
-Blank input at the repository, branch, current folder, or destination prompt cancels. Blank input at the previous-folder prompt finishes that list. Invalid extraction settings report an error and return to the main menu.
+Blank input at the source folder, branch, or destination prompt cancels. Invalid extraction settings report an error and return to the main menu.
 
 ## Example
 
@@ -61,7 +59,7 @@ invoice-tool/
   src/
 ```
 
-If the project used to live at `legacy/invoices`, enter that as a previous folder path. Both locations are mapped to the new repository root, allowing commits from before the move to remain relevant.
+If the project used to live at another path, enter that as a previous folder path when using `FolderExtraction` directly with the additional historical paths.
 
 ## How history is preserved
 

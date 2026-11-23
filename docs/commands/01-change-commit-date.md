@@ -1,4 +1,4 @@
-# Tool 1: Change the latest commit's date
+# 01 — Change the latest commit's date
 
 Use this when work was committed later than intended and you want its latest commit to reflect an earlier date. Requires PHP 8.1+ and Git.
 

@@ -132,10 +132,20 @@ final class Cli
 
     private function extractFolder(): void
     {
-        $repository = $this->selectRepository();
-        if ($repository === null) {
+        $sourceFolder = $this->ask('Source folder path (absolute path, blank to cancel): ');
+        if ($sourceFolder === null || $sourceFolder === '') {
             return;
         }
+        $sourceFolder = realpath(self::expandPath($sourceFolder));
+        if ($sourceFolder === false || !is_dir($sourceFolder)) {
+            throw new RuntimeException('That source folder does not exist. Enter an absolute path to a folder in a local Git repository.');
+        }
+        $repository = new GitRepository($sourceFolder);
+        $root = $repository->directory();
+        if ($sourceFolder === $root || !str_starts_with($sourceFolder, $root . '/')) {
+            throw new RuntimeException('The source path must be a folder inside the selected Git repository, not its root.');
+        }
+        $folder = ltrim(substr($sourceFolder, strlen($root)), '/');
         FolderExtraction::requireDependency();
         $branches = FolderExtraction::branches($repository);
         echo "\nChoose a local branch. Only its reachable history will be extracted; tags and other branches are excluded.\n";
@@ -153,32 +163,15 @@ final class Cli
             }
             echo "Please choose a listed branch number.\n";
         }
-        $folder = $this->ask('Folder to extract, relative to the repository root (blank to cancel): ');
-        if ($folder === null || $folder === '') {
-            return;
-        }
-        echo "If this folder used to live elsewhere, enter each previous folder path.\n";
-        echo "Those paths will also become the new root. Renames are not detected automatically.\n";
-        $previous = [];
-        while (true) {
-            $path = $this->ask('Previous folder path (blank when done): ');
-            if ($path === null) {
-                return;
-            }
-            if ($path === '') {
-                break;
-            }
-            $previous[] = self::unquotePath($path);
-        }
         $destination = $this->ask('New repository folder path (must not exist; blank to cancel): ');
         if ($destination === null || $destination === '') {
             return;
         }
-        $extraction = new FolderExtraction($repository, $branch, self::unquotePath($folder), $previous,
+        $extraction = new FolderExtraction($repository, $branch, $folder, [],
             self::expandPath($destination));
-        echo "\nSource: " . $repository->directory() . "\n";
+        echo "\nSource repository: " . $repository->directory() . "\n";
         echo 'Branch: ' . $branch . " (only this branch's history; no tags)\n";
-        echo 'Folders mapped to the new root: ' . implode(', ', $extraction->paths) . "\n";
+        echo 'Folder mapped to the new root: ' . $folder . "\n";
         echo 'Destination: ' . $extraction->destination . "\n";
         echo "A separate clone will be filtered. The source repository stays intact.\n";
         echo "Only committed files are included. Authors and dates are retained; commit IDs change.\n";

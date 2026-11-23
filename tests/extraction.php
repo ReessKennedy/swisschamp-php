@@ -90,11 +90,11 @@ function testFolderExtraction(string $root, string $entry): void
     rejects(fn () => new FolderExtraction($repo, 'main', 'apps/tool', ['apps'], $root . '/bad'), 'Accepted overlapping paths.');
 
     $cancelled = $root . '/cancelled';
-    $output = command([PHP_BINARY, $entry], $root, "2\n\"$source\"\n1\napps/tool\nlegacy tool\n\n$cancelled\nn\n0\n");
+    $output = command([PHP_BINARY, $entry], $root, "2\n\"$source/apps/tool\"\n1\n$cancelled\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && !file_exists($cancelled), 'Cancelled extraction created a repository.');
     $cliDestination = $root . '/cli extraction';
-    $output = command([PHP_BINARY, $entry], $root, "2\n\"$source\"\n99\n1\napps/tool\nlegacy tool\n\n\"$cliDestination\"\ny\n0\n");
-    check(str_contains($output, 'Please choose a listed branch number.') && str_contains($output, 'Retained commits: 5'), 'CLI extraction failed: ' . $output);
+    $output = command([PHP_BINARY, $entry], $root, "2\n\"$source/apps/tool\"\n99\n1\n\"$cliDestination\"\ny\n0\n");
+    check(str_contains($output, 'Please choose a listed branch number.') && str_contains($output, 'Retained commits: 4'), 'CLI extraction failed: ' . $output);
     check(is_file($cliDestination . '/a.php'), 'CLI did not create the extracted repository.');
 
     $stale = new FolderExtraction($repo, 'main', 'apps/tool', [], $root . '/stale');
