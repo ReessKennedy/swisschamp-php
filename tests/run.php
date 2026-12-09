@@ -27,7 +27,7 @@ function command(array $args, string $cwd, string $input = ''): string
     if (proc_close($process) !== 0) {
         throw new RuntimeException($error ?: $output);
     }
-    return $output;
+    return $output . $error;
 }
 
 function check(bool $condition, string $message): void

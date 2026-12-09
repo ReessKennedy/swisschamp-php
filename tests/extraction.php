@@ -99,8 +99,24 @@ function testFolderExtraction(string $root, string $entry): void
     check(str_contains($output, 'Cancelled.') && !file_exists($cancelled), 'Cancelled extraction created a repository.');
     $cliDestination = $root . '/cli extraction';
     $output = command([PHP_BINARY, $entry], $root, "1\n2\n\"$source/apps/tool\"\n99\n1\n\"$cliDestination\"\ny\n0\n");
-    check(str_contains($output, 'Please choose a listed branch number.') && str_contains($output, 'Retained commits: 4'), 'CLI extraction failed: ' . $output);
+    check(str_contains($output, 'Please choose a listed branch number.') && str_contains($output, 'Retained commits: 3'), 'CLI extraction failed: ' . $output);
+    $followed = new GitRepository($cliDestination);
+    check(trim($followed->git(['log', '--reverse', '--format=%s'])) === "First tool\nMixed changes\nUpdated tool", 'Moved file history was not recovered.');
     check(is_file($cliDestination . '/a.php'), 'CLI did not create the extracted repository.');
+
+    // A second move and reuse of the original name must not contaminate ancestry.
+    $repo->git(['mv', 'apps/tool/a.php', 'apps/tool/renamed ⭐.php']);
+    $commit('Renamed again', '2026');
+    mkdir($source . '/legacy tool');
+    file_put_contents($source . '/legacy tool/a.php', 'unrelated replacement');
+    $commit('Reused old filename', '2026');
+    $trackedDestination = $root . '/followed twice';
+    (new FolderExtraction($repo, 'main', 'apps/tool', [], $trackedDestination, true))->run();
+    $tracked = new GitRepository($trackedDestination);
+    check(trim($tracked->git(['log', '--reverse', '--format=%s'])) === "First tool\nMixed changes\nUpdated tool", 'Rename or reused filename polluted history.');
+    check($tracked->git(['ls-tree', '-r', '-z', 'HEAD']) === $repo->git(['ls-tree', '-r', '-z', 'HEAD:apps/tool']), 'Exported tip differs.');
+    $repo->git(['mv', 'apps/tool/renamed ⭐.php', 'apps/tool/a.php']);
+    $commit('Restore fixture filename', '2026');
 
     $stale = new FolderExtraction($repo, 'main', 'apps/tool', [], $root . '/stale');
     $repo->git(['commit', '--allow-empty', '--only', '-qm', 'Concurrent commit']);
@@ -112,7 +128,6 @@ function testFolderExtraction(string $root, string $entry): void
     rejects(fn () => new FolderExtraction(new GitRepository($shallow), 'main', 'apps/tool', [], $root . '/bad'), 'Accepted incomplete shallow history.');
 
     // Competing file changes must fail in the copy rather than touching the source.
-    mkdir($source . '/legacy tool');
     file_put_contents($source . '/legacy tool/a.php', 'conflicting old location');
     $commit('Conflicting folder contents', '2026');
     $conflictHead = $repo->latest()['hash'];

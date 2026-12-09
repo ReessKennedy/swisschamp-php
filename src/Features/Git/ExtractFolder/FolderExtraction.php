@@ -20,6 +20,7 @@ final class FolderExtraction
         string $folder,
         array $previousPaths,
         string $destination,
+        private readonly bool $followFiles = false,
     ) {
         if (trim($source->git(['rev-parse', '--is-shallow-repository'])) === 'true') {
             throw new RuntimeException('The source is a shallow clone. Fetch its full history before extracting.');
@@ -112,6 +113,25 @@ final class FolderExtraction
                 throw new RuntimeException('The source branch changed while cloning. Start again with a new destination.');
             }
             $args = ['filter-repo', '--preserve-commit-hashes'];
+            if ($this->followFiles) {
+                require_once __DIR__ . '/FileHistory.php';
+                $snapshots = FileHistory::snapshots($copy, $this->sourceHead, $this->paths[0], $progress);
+                $data = tmpfile();
+                if ($data === false) throw new RuntimeException('Could not create history plan.');
+                try {
+                    fwrite($data, json_encode($snapshots, JSON_THROW_ON_ERROR));
+                    fflush($data);
+                    $location = base64_encode(stream_get_meta_data($data)['uri']);
+                    $callback = "import json, base64\n"
+                        . "global finance_history_plan\n"
+                        . "if 'finance_history_plan' not in globals():\n"
+                        . "  with open(base64.b64decode('" . $location . "'), 'rb') as f: finance_history_plan = json.load(f)\n"
+                        . "commit.file_changes = [FileChange(t.encode(), base64.b64decode(p), o.encode() if o else None, m.encode() if m else None) for t,p,m,o in finance_history_plan[commit.original_id.decode()]]\n";
+                    $copy->git(array_merge($args, ['--commit-callback', $callback]), ['GIT_LFS_SKIP_SMUDGE' => '1']);
+                } finally {
+                    fclose($data);
+                }
+            } else {
             foreach ($this->paths as $path) {
                 $args[] = '--path';
                 $args[] = $path;
@@ -120,7 +140,12 @@ final class FolderExtraction
             }
             $progress && $progress('Filtering history and moving the selected folder to the new root...');
             $copy->git($args, ['GIT_LFS_SKIP_SMUDGE' => '1']);
+            }
             $copy->latest();
+            if ($this->followFiles && $copy->git(['ls-tree', '-r', '-z', 'HEAD']) !==
+                $this->source->git(['ls-tree', '-r', '-z', $this->sourceHead . ':' . rtrim($this->paths[0], '/')])) {
+                throw new RuntimeException('Extracted files differ from the selected source snapshot. Review the incomplete copy.');
+            }
             // Never retain a push target pointing back to the monorepo.
             if (in_array('origin', explode("\n", trim($copy->git(['remote']))), true)) {
                 $copy->git(['remote', 'remove', 'origin']);

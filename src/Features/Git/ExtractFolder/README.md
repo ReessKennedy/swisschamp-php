@@ -27,7 +27,7 @@ The source must be a local repository with full history, at least one local bran
 ## Walkthrough
 
 1. Run `php /path/to/git-helper-cli-php/git-helper.php` from any directory.
-2. Select **2) Extract a folder into a new repository**.
+2. Select **1) Git commands**, then **2) Extract a folder into a new repository**.
 3. Enter the absolute path to the source folder inside the existing repository, such as `/path/to/monorepo/apps/invoice-tool`.
 4. Select a local branch by number.
 5. Enter a new destination folder path outside the source repository. Its parent directory must already exist, and the destination itself must not exist, even as an empty directory.
@@ -59,21 +59,22 @@ invoice-tool/
   src/
 ```
 
-If the project used to live at another path, enter that as a previous folder path when using `FolderExtraction` directly with the additional historical paths.
+The interactive command follows the files currently committed in the selected folder through their earlier locations, even when you only just gathered them together.
 
 ## How history is preserved
 
-The helper makes a fresh local clone using `git clone --no-local --single-branch --no-tags --branch ...`, then runs git-filter-repo in that copy. Each included directory is selected with `--path` and moved to the new root with `--path-rename`. It does not use `--force` to bypass the filter's fresh-clone check. This follows the tool's [documented filtering approach](https://github.com/newren/git-filter-repo/blob/main/Documentation/git-filter-repo.txt).
+The helper makes a fresh clone of the selected branch. It traces each selected file backwards across parent commits using Git rename detection, builds historical snapshots using the files' current relative names, and passes the resulting changes to git-filter-repo. It does not bypass the fresh-clone check. Before reporting success, it verifies the exported tip against the selected source folder, including object IDs and file modes.
 
-Original authors, author dates, committer dates, and commit messages are retained for surviving commits. Textual references to old commit IDs in messages are left as written. A mixed commit that changed both the project and unrelated files retains only the project's changes. Commits that become empty are normally removed; redundant merges can also be pruned. History of files later deleted inside the selected paths is included.
+Original authors, dates, and messages are retained for surviving commits. Mixed commits retain only changes to selected files. Empty commits and redundant merges can be pruned; a pure move may disappear because filenames are normalized. Files deleted before the selected branch tip are not selected by this mode.
 
 If the first relevant file was committed three years ago, the extracted history can begin with that original commit. Git preserves ancestry rather than rebuilding a timeline from filesystem dates; original timestamps are not sorted or reassigned. Commit IDs change because the trees and ancestry change, and cryptographic commit signatures cannot be retained.
 
 ## Scope and limitations
 
 - Only committed content on the selected branch and its ancestors is included. Uncommitted edits, the index, other branch tips, and tags are excluded.
-- Previous names are not discovered automatically. Enter all relevant earlier folder locations. Earlier individual files that lived outside those folders are not recovered by this version's folder-only interface.
-- Each previous folder path includes that entire path's history, even if the path was reused for another project. Choose paths carefully. Mapping folders with competing filenames to the same root may cause a collision error; inspect the resulting history and files.
+- Rename detection is heuristic (Git's default 50% similarity threshold). Moves with substantial rewrites may not be detected; copies are treated as new files. File creation stops tracing that path backwards, preventing unrelated earlier occupants from being imported.
+- Ambiguous ancestry that maps one old file to different selected files is rejected. Merge ancestry is traversed through every parent; review unusual rename/merge histories.
+- Programmatic callers retain the old folder-path filtering mode by default; pass `followFiles: true` for the interactive behavior. Previous folder paths apply only to the old mode.
 - Shared configuration and dependencies outside the selected paths are excluded. The extracted application may need follow-up changes before it runs independently.
 - Submodules are not recursively extracted. Git LFS pointers are retained, but LFS payloads are not migrated; automatic LFS downloads are skipped during extraction.
 - Large monorepos need time and disk space for the separate clone before unrelated history is removed. The helper reports when cloning and filtering start.
