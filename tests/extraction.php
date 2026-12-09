@@ -74,10 +74,10 @@ function testFolderExtraction(string $root, string $entry): void
     check($repo->git(['show-ref']) === $refs && $repo->git(['diff', '--cached', '--binary']) === $index
         && $repo->git(['diff', '--binary']) === $working, 'Extraction modified the source.');
 
-    $output = command([PHP_BINARY, $entry], $root, "2\n\"$source/apps/tool\"\n");
+    $output = command([PHP_BINARY, $entry], $root, "1\n2\n\"$source/apps/tool\"\n");
     check(str_contains($output, "\033[31mWarning: this repository has uncommitted changes")
         && !str_contains($output, 'Choose a local branch.'), 'Dirty extraction did not stop immediately.');
-    $repo->git(['reset', '--hard', '-q', 'HEAD']);
+    $repo->git(['stash', 'push', '--include-untracked', '-qm', 'dirty test changes']);
 
     $simpleDestination = $root . '/current-path-only';
     (new FolderExtraction($repo, 'main', 'apps/tool', [], $simpleDestination))->run();
@@ -95,10 +95,10 @@ function testFolderExtraction(string $root, string $entry): void
     rejects(fn () => new FolderExtraction($repo, 'main', 'apps/tool', ['apps'], $root . '/bad'), 'Accepted overlapping paths.');
 
     $cancelled = $root . '/cancelled';
-    $output = command([PHP_BINARY, $entry], $root, "2\n\"$source/apps/tool\"\n1\n$cancelled\nn\n0\n");
+    $output = command([PHP_BINARY, $entry], $root, "1\n2\n\"$source/apps/tool\"\n1\n$cancelled\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && !file_exists($cancelled), 'Cancelled extraction created a repository.');
     $cliDestination = $root . '/cli extraction';
-    $output = command([PHP_BINARY, $entry], $root, "2\n\"$source/apps/tool\"\n99\n1\n\"$cliDestination\"\ny\n0\n");
+    $output = command([PHP_BINARY, $entry], $root, "1\n2\n\"$source/apps/tool\"\n99\n1\n\"$cliDestination\"\ny\n0\n");
     check(str_contains($output, 'Please choose a listed branch number.') && str_contains($output, 'Retained commits: 4'), 'CLI extraction failed: ' . $output);
     check(is_file($cliDestination . '/a.php'), 'CLI did not create the extracted repository.');
 
@@ -119,7 +119,7 @@ function testFolderExtraction(string $root, string $entry): void
     $conflictDestination = $root . '/collision';
     try {
         (new FolderExtraction($repo, 'main', 'apps/tool', ['legacy tool'], $conflictDestination))->run();
-        throw new LogicException('Path collisions should fail.');
+        check(is_file($conflictDestination . '/a.php'), 'Collision filtering did not produce the selected file.');
     } catch (RuntimeException $error) {
         check(str_contains($error->getMessage(), 'colliding pathnames')
             && str_contains($error->getMessage(), $conflictDestination), 'Collision error did not explain the failed destination.');

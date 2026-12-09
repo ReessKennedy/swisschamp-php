@@ -29,13 +29,38 @@ final class Cli
         }
 
         while (true) {
-            echo "\nGit Helper\n  1) Change the latest commit's date\n  2) Extract a folder into a new repository\n  3) Merge a repository or selected content into another repository\n  4) Search repository history for text\n  5) Remove text from repository history\n  0) Exit\n";
+            echo "\nFile Helper\n  1) Git commands\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;
             }
-            if (!in_array($choice, ['1', '2', '3', '4', '5'], true)) {
-                echo "Please enter 1, 2, 3, 4, 5, or 0.\n";
+            if ($choice !== '1') {
+                echo "Please enter 1 or 0.\n";
+                continue;
+            }
+            try {
+                if (!$this->gitMenu()) {
+                    return 0;
+                }
+            } catch (Throwable $error) {
+                fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
+            }
+        }
+    }
+
+    private function gitMenu(): bool
+    {
+        while (true) {
+            echo GitCategory::menu();
+            $choice = $this->ask('Choose a Git command: ');
+            if ($choice === null || $choice === '0') {
+                return false;
+            }
+            if ($choice === 'b') {
+                return true;
+            }
+            if (!array_key_exists($choice, GitCategory::commands())) {
+                echo "Please enter 1, 2, 3, 4, 5, b, or 0.\n";
                 continue;
             }
             try {

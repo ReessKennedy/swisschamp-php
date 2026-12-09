@@ -1,21 +1,20 @@
 # Git Helper
 
-A PHP command line utility with a numbered menu for common Git tasks. Run it from anywhere; each tool asks which local repository to use.
+A PHP command line utility with category menus for Git and other file utilities. Run it from anywhere; each tool asks which local repository to use when needed.
 
 ```sh
-php /path/to/git-helper-cli/git-helper.php
+php /path/to/git-helper-cli-php/git-helper.php
 ```
 
-## Tools
+## Utilities
 
-| Menu | Tool | Guide |
+| Category | Tool | Guide |
 | --- | --- | --- |
-| 1 | Change the latest commit's date | [01 — Change commit date](docs/commands/01-change-commit-date.md) |
-| 2 | Extract a folder into a new repository with its history | [02 — Extract folder](docs/commands/02-extract-folder.md) |
-| 3 | Merge a repository or selected content into another repository | [03 — Merge repository or content](docs/commands/03-merge-repository.md) |
-| 4 | Search repository history for text | [04 — Search history](docs/commands/04-search-history.md) |
-| 5 | Remove text from repository history | [05 — Remove history text](docs/commands/05-remove-history-text.md) |
-| 0 | Exit | |
+| Git | Change the latest commit's date | [Change commit date](src/Features/Git/ChangeCommitDate/README.md) |
+| Git | Extract a folder into a new repository with its history | [Extract folder](src/Features/Git/ExtractFolder/README.md) |
+| Git | Merge a repository or selected content into another repository | [Merge repository or content](src/Features/Git/MergeRepository/README.md) |
+| Git | Search repository history for text | [Search history](src/Features/Git/SearchHistory/README.md) |
+| Git | Remove text from repository history | [Remove history text](src/Features/Git/RemoveHistoryText/README.md) |
 
 Each tool previews its operation before making changes. Confirmation defaults to cancel.
 
@@ -29,16 +28,12 @@ No Composer packages are required. Tool 1 and tool 4 work without git-filter-rep
 ## Development
 
 - `git-helper.php`: entry point.
-- `src/Cli.php`: menu, repository selection, prompts, and previews.
-- `src/GitRepository.php`: Git operations for a selected local repository.
-- `src/FolderExtraction.php`: validates an extraction, creates a separate clone, and filters its history.
-- `src/RepositoryMerge.php`: rewrites an incoming repository or selected content and merges it into a destination repository.
-- `src/HistorySearch.php`: searches reachable historical blobs and reports matching files and instance counts.
-- `src/HistoryRemoval.php`: removes literal text from historical blobs and commit messages with git-filter-repo.
-- `src/Command.php`: executes argument arrays without shell interpolation and captures output without pipe-buffer deadlocks.
-- `docs/commands/`: numbered Markdown guides for each tool; see the [documentation index](docs/README.md).
+- `src/Application/`: top-level application and menu flow.
+- `src/Shared/`: reusable Git command execution and repository operations.
+- `src/Features/Git/`: Git category, workflows, and feature-local documentation.
+- `docs/README.md`: documentation index; detailed workflow guides live beside their feature code.
 
-To add a tool, add a numbered menu action, keep its operation in a separate class as needed, and add its numbered guide to `docs/commands/` and the documentation indexes.
+To add a utility, add a category under `src/Features/`, keep its workflow-specific code and README together, register the category in the application menu, and add it to the documentation index.
 
 Run the tests with all requirements installed:
 

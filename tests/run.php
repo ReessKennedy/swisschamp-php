@@ -1,13 +1,14 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/../src/Command.php';
-require __DIR__ . '/../src/GitRepository.php';
-require __DIR__ . '/../src/FolderExtraction.php';
-require __DIR__ . '/../src/RepositoryMerge.php';
-require __DIR__ . '/../src/HistorySearch.php';
-require __DIR__ . '/../src/HistoryRemoval.php';
-require __DIR__ . '/../src/Cli.php';
+require __DIR__ . '/../src/Shared/Command.php';
+require __DIR__ . '/../src/Shared/GitRepository.php';
+require __DIR__ . '/../src/Features/Git/ExtractFolder/FolderExtraction.php';
+require __DIR__ . '/../src/Features/Git/MergeRepository/RepositoryMerge.php';
+require __DIR__ . '/../src/Features/Git/SearchHistory/HistorySearch.php';
+require __DIR__ . '/../src/Features/Git/RemoveHistoryText/HistoryRemoval.php';
+require __DIR__ . '/../src/Features/Git/GitCategory.php';
+require __DIR__ . '/../src/Application/Cli.php';
 require __DIR__ . '/extraction.php';
 require __DIR__ . '/merge.php';
 
@@ -108,26 +109,26 @@ try {
     check($latest['authorDate'] === $date->format('c') && $latest['commitDate'] === $date->format('c'), 'Both timestamps must match.');
     rejects(fn () => $repo->amendDate($before['hash'], $date), 'Accepted a stale HEAD.');
 
-    $output = command([PHP_BINARY, $entry], $launch, "1\n\"$temp\"\n1\n2024-01-02 03:04:05\nn\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n1\n\"$temp\"\n1\n2024-01-02 03:04:05\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && $repo->latest()['hash'] === $after, 'Cancellation changed HEAD.');
-    $output = command([PHP_BINARY, $entry], $launch, "9\n1\n$launch/missing\n$launch\n\"$temp\"\n2\n\"file with spaces.txt\"\ny\n0\n");
-    check(str_contains($output, 'Please enter 1, 2, 3, 4, 5, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
+    $output = command([PHP_BINARY, $entry], $launch, "9\n1\n1\n$launch/missing\n$launch\n\"$temp\"\n2\n\"file with spaces.txt\"\ny\n0\n");
+    check(str_contains($output, 'Please enter 1 or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
     check(substr_count($output, 'Cannot use that repository:') === 2, 'Invalid repository paths should allow retry.');
     check(str_contains($output, 'Repository: ' . $repo->directory()), 'Preview omitted the selected repository.');
     check((new DateTimeImmutable($repo->latest()['commitDate']))->getTimestamp() === filemtime($file), 'CLI did not use file mtime.');
     check($index === $git(['diff', '--cached', '--binary']), 'CLI changed the index.');
     mkdir($temp . '/subfolder');
-    $output = command([PHP_BINARY, $entry], $launch, "1\n$temp/subfolder\n1\n2024-01-02T03:04:05Z\ny\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n1\n$temp/subfolder\n1\n2024-01-02T03:04:05Z\ny\n0\n");
     check(str_contains($output, 'Updated commit:'), 'Manual date workflow from outside the repository failed.');
     check((new DateTimeImmutable($repo->latest()['authorDate']))->getTimestamp() === strtotime('2024-01-02T03:04:05Z'), 'Manual date was not applied to the selected repository: ' . $repo->latest()['authorDate']);
     check($index === $git(['diff', '--cached', '--binary']), 'Manual CLI workflow changed the index.');
     $currentHead = $repo->latest()['hash'];
-    $output = command([PHP_BINARY, $entry], $launch, "1\n\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n1\n\n0\n");
     check(!str_contains($output, 'Change latest commit date') && $repo->latest()['hash'] === $currentHead, 'Blank repository input did not cancel.');
-    $output = command([PHP_BINARY, $entry], $launch, "1\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n1\n");
     check(!str_contains($output, 'Change latest commit date'), 'EOF at repository prompt did not cancel.');
     $output = command([PHP_BINARY, $entry], $temp, '');
-    check(str_contains($output, 'Git Helper'), 'EOF handling failed.');
+    check(str_contains($output, 'File Helper'), 'EOF handling failed.');
 
     file_put_contents($temp . '/sensitive.txt', "token=needle needle\n");
     $git(['add', 'sensitive.txt']);
@@ -140,7 +141,7 @@ try {
         'History search did not count matches in a deleted file.');
     check(\GitHelper\HistorySearch::search($repo, 'not-present')['total'] === 0,
         'History search reported a false positive.');
-    $output = command([PHP_BINARY, $entry], $launch, "4\n$temp\nneedle\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n4\n$temp\nneedle\n0\n");
     check(str_contains($output, 'Total instances: 2') && str_contains($output, '  sensitive.txt (2)'),
         'CLI history search workflow failed.');
 
@@ -148,11 +149,11 @@ try {
     $git(['add', 'message.txt']);
     $git(['commit', '-qm', 'Commit message contains needle']);
     file_put_contents($temp . '/message.txt', "uncommitted change\n");
-    $output = command([PHP_BINARY, $entry], $launch, "5\n$temp\nneedle\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n5\n$temp\nneedle\n0\n");
     check(str_contains($output, "\033[31mWarning: this repository has uncommitted changes")
         && !str_contains($output, 'Updated HEAD:'), 'Dirty repository warning was not shown immediately.');
     $git(['reset', '--hard', '-q', 'HEAD']);
-    $output = command([PHP_BINARY, $entry], $launch, "5\n$temp\nneedle\ny\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n5\n$temp\nneedle\ny\n0\n");
     check(str_contains($output, 'Updated HEAD:') && !str_contains($git(['log', '--all', '--format=%B']), 'needle'),
         'CLI history removal workflow did not rewrite commit messages.');
     check(\GitHelper\HistorySearch::search($repo, 'needle')['total'] === 0,

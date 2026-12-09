@@ -26,7 +26,7 @@ The source must be a local repository with full history, at least one local bran
 
 ## Walkthrough
 
-1. Run `php /path/to/git-helper-cli/git-helper.php` from any directory.
+1. Run `php /path/to/git-helper-cli-php/git-helper.php` from any directory.
 2. Select **2) Extract a folder into a new repository**.
 3. Enter the absolute path to the source folder inside the existing repository, such as `/path/to/monorepo/apps/invoice-tool`.
 4. Select a local branch by number.
