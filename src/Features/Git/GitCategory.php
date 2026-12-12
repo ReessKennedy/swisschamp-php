@@ -11,7 +11,7 @@ final class GitCategory
         return [
             '1' => '🕒 Date Change: latest commit',
             '2' => '📤 Extract Subfolder as Repo (Keep History)',
-            '3' => '📥 Folder Merge: Merge a repository or selected content into another repository',
+            '3' => '📥 Import Repo or Selected Content',
             '4' => '🔎 Search repo history for text',
             '5' => '🧹 Remove text from repository history',
         ];
