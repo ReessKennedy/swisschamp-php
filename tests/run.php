@@ -145,6 +145,9 @@ try {
     check(!str_contains($output, 'Change latest commit date'), 'EOF at repository prompt did not cancel.');
     $output = command([PHP_BINARY, $entry], $temp, '');
     check(str_contains($output, 'File Helper'), 'EOF handling failed.');
+    $output = command([PHP_BINARY, $entry], $temp, "1\n0\n");
+    check(str_contains($output, "\nGit commands\n") && !str_contains($output, '\\nGit commands'),
+        'Git menu displayed a literal newline escape.');
 
     file_put_contents($temp . '/sensitive.txt', "token=needle needle\n");
     $git(['add', 'sensitive.txt']);

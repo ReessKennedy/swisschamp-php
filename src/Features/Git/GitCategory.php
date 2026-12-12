@@ -19,7 +19,7 @@ final class GitCategory
 
     public static function menu(): string
     {
-        $lines = ['\nGit commands'];
+        $lines = ["\nGit commands"];
         foreach (self::commands() as $number => $label) {
             $lines[] = '  ' . $number . ') ' . $label;
         }
