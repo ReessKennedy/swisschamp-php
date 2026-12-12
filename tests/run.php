@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../src/Shared/Command.php';
+require __DIR__ . '/../src/Shared/FrontMatterDate.php';
 require __DIR__ . '/../src/Shared/GitRepository.php';
 require __DIR__ . '/../src/Features/Git/ExtractFolder/FolderExtraction.php';
 require __DIR__ . '/../src/Features/Git/MergeRepository/RepositoryMerge.php';
@@ -13,6 +14,7 @@ require __DIR__ . '/extraction.php';
 require __DIR__ . '/merge.php';
 
 use GitHelper\Cli;
+use GitHelper\FrontMatterDate;
 use GitHelper\GitRepository;
 
 function command(array $args, string $cwd, string $input = ''): string
@@ -67,6 +69,20 @@ $git = fn (array $args): string => command(array_merge(['git'], $args), $temp);
 $entry = dirname(__DIR__) . '/git-helper.php';
 try {
     date_default_timezone_set('America/New_York');
+    check(FrontMatterDate::fromString("---\ndate_created: 2021-07-25\ntitle: Test\n---\nBody")?->format('Y-m-d H:i:s')
+        === '2021-07-25 00:00:00', 'ISO front-matter date parsing failed.');
+    check(FrontMatterDate::fromString("---\ndate_created: 'July 25, 2021 4:30 PM'\n---\n")?->format('Y-m-d H:i:s')
+        === '2021-07-25 16:30:00', 'Flexible front-matter date parsing failed.');
+    check(FrontMatterDate::fromString("Body\ndate_created: 2021-07-25\n") === null,
+        'A body field was mistaken for front matter.');
+    rejects(fn () => FrontMatterDate::fromString("---\ndate_created: definitely-not-a-date\n---\n"),
+        'Accepted an invalid front-matter date.');
+    $frontMatterFile = $temp . '/frontmatter.md';
+    file_put_contents($frontMatterFile, "---\ndate_created: 2021-07-25\n---\nTest\n");
+    $applied = FrontMatterDate::applyToDirectory($temp);
+    check($applied === ['updated' => 1, 'invalid' => []], 'Front-matter date directory scan failed.');
+    check((int) trim(command(['/usr/bin/stat', '-f', '%B', '--', $frontMatterFile], $temp))
+        === strtotime('2021-07-25 00:00:00'), 'Front matter was not applied to the macOS creation date.');
     check(Cli::parseDate('2026-11-21 14:30')->format('c') === '2026-11-21T14:30:00-05:00', 'Local date parsing failed.');
     check(Cli::parseDate('2026-11-21T14:30:45Z')->getOffset() === 0, 'Explicit UTC parsing failed.');
     foreach (['tomorrow', '2026-02-30 12:00', '2026-11-21 25:00', '', '2026-11-21'] as $invalid) {

@@ -223,6 +223,7 @@ final class Cli
         echo "  - A separate clone will be filtered. The source repository stays intact.\n";
         echo "  - Only committed files are included. Authors and dates are retained; commit IDs change.\n";
         echo "  - Files currently in this folder are traced through Git-detected moves and renames. Earlier versions use today's relative filenames.\n";
+        echo "  - A date_created front-matter value sets that extracted file's macOS creation date.\n";
         echo "  - No GitHub repository will be created and nothing will be pushed.\n\n";
         if (strtolower($this->ask('Create this repository? [y/N]: ') ?? '') !== 'y') {
             echo "Cancelled.\n";

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/src/Shared/Command.php';
+require __DIR__ . '/src/Shared/FrontMatterDate.php';
 require __DIR__ . '/src/Shared/GitRepository.php';
 require __DIR__ . '/src/Features/Git/ExtractFolder/FolderExtraction.php';
 require __DIR__ . '/src/Features/Git/MergeRepository/RepositoryMerge.php';

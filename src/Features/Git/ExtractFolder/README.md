@@ -69,6 +69,18 @@ Original authors, dates, and messages are retained for surviving commits. Mixed 
 
 If the first relevant file was committed three years ago, the extracted history can begin with that original commit. Git preserves ancestry rather than rebuilding a timeline from filesystem dates; original timestamps are not sorted or reassigned. Commit IDs change because the trees and ancestry change, and cryptographic commit signatures cannot be retained.
 
+## Front-matter creation dates
+
+After extraction, the helper scans ordinary files for YAML-style front matter containing `date_created`. When present, that value becomes the file's macOS creation date. The common `YYYY-MM-DD` form is supported, along with other values PHP can interpret as dates, including timestamps with times and time zones.
+
+```yaml
+---
+date_created: 2021-07-25
+---
+```
+
+Files without the field are unchanged. Invalid values are skipped and listed in the command output. This step requires macOS and the `SetFile` command supplied by the Xcode Command Line Tools. The reusable implementation is in `src/Shared/FrontMatterDate.php` so other commands can use the same parser and creation-date setter.
+
 ## Scope and limitations
 
 - Only committed content on the selected branch and its ancestors is included. Uncommitted edits, the index, other branch tips, and tags are excluded.

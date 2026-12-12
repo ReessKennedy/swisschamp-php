@@ -150,6 +150,16 @@ final class FolderExtraction
             if (in_array('origin', explode("\n", trim($copy->git(['remote']))), true)) {
                 $copy->git(['remote', 'remove', 'origin']);
             }
+            $frontMatterDates = FrontMatterDate::applyToDirectory($this->destination);
+            if ($frontMatterDates['updated'] > 0) {
+                $count = $frontMatterDates['updated'];
+                $progress && $progress('Applied date_created front matter to ' . $count
+                    . ' file creation date' . ($count === 1 ? '.' : 's.'));
+            }
+            if ($frontMatterDates['invalid'] !== []) {
+                $progress && $progress('Skipped invalid date_created front matter in: '
+                    . implode(', ', $frontMatterDates['invalid']));
+            }
             return (int) trim($copy->git(['rev-list', '--count', 'HEAD']));
         } catch (Throwable $error) {
             // Preserve a failed copy for inspection; never delete arbitrary paths.
