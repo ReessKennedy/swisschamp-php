@@ -10,7 +10,7 @@ final class FileHistory
 {
     public static function snapshots(GitRepository $repo, string $head, string $folder, ?callable $progress): array
     {
-        $tree = self::tree($repo, $head);
+        $tree = self::tree($repo, $head, [$folder]);
         $selected = [];
         foreach ($tree as $path => $_) {
             if (str_starts_with($path, $folder)) $selected[$path] = substr($path, strlen($folder));
@@ -25,7 +25,10 @@ final class FileHistory
             $parents[$commit] = $parts[0] ?? null;
             $mapping = $pending[$commit] ?? [];
             unset($pending[$commit]);
-            $tree = self::tree($repo, $commit);
+            // Ask Git only for the paths still being traced. Loading the full
+            // repository tree for every commit can exceed PHP's memory limit
+            // in large monorepos.
+            $tree = $mapping === [] ? [] : self::tree($repo, $commit, array_keys($mapping));
             $snapshot = [];
             foreach ($mapping as $path => $target) {
                 if (!isset($tree[$path])) continue;
@@ -74,10 +77,15 @@ final class FileHistory
         return $changes;
     }
 
-    private static function tree(GitRepository $repo, string $commit): array
+    /** @param list<string> $paths */
+    private static function tree(GitRepository $repo, string $commit, array $paths): array
     {
         $result = [];
-        foreach (explode("\0", $repo->git(['ls-tree', '-r', '-z', $commit])) as $entry) {
+        $arguments = ['ls-tree', '-r', '-z', $commit, '--'];
+        foreach ($paths as $path) {
+            $arguments[] = ':(literal)' . $path;
+        }
+        foreach (explode("\0", $repo->git($arguments)) as $entry) {
             if ($entry === '') continue;
             [$metadata, $path] = explode("\t", $entry, 2);
             [$mode, , $object] = explode(' ', $metadata);
