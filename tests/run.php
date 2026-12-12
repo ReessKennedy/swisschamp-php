@@ -9,6 +9,7 @@ require __DIR__ . '/../src/Features/Git/MergeRepository/RepositoryMerge.php';
 require __DIR__ . '/../src/Features/Git/SearchHistory/HistorySearch.php';
 require __DIR__ . '/../src/Features/Git/RemoveHistoryText/HistoryRemoval.php';
 require __DIR__ . '/../src/Features/Git/GitCategory.php';
+require __DIR__ . '/../src/Features/FileDate/FileDateCategory.php';
 require __DIR__ . '/../src/Application/Cli.php';
 require __DIR__ . '/extraction.php';
 require __DIR__ . '/merge.php';
@@ -128,7 +129,7 @@ try {
     $output = command([PHP_BINARY, $entry], $launch, "1\n1\n\"$temp\"\n1\n2024-01-02 03:04:05\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && $repo->latest()['hash'] === $after, 'Cancellation changed HEAD.');
     $output = command([PHP_BINARY, $entry], $launch, "9\n1\n1\n$launch/missing\n$launch\n\"$temp\"\n2\n\"file with spaces.txt\"\ny\n0\n");
-    check(str_contains($output, 'Please enter 1 or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
+    check(str_contains($output, 'Please enter 1, 2, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
     check(substr_count($output, 'Cannot use that repository:') === 2, 'Invalid repository paths should allow retry.');
     check(str_contains($output, 'Repository: ' . $repo->directory()), 'Preview omitted the selected repository.');
     check((new DateTimeImmutable($repo->latest()['commitDate']))->getTimestamp() === filemtime($file), 'CLI did not use file mtime.');
@@ -148,6 +149,9 @@ try {
     $output = command([PHP_BINARY, $entry], $temp, "1\n0\n");
     check(str_contains($output, "\nGit commands\n") && !str_contains($output, '\\nGit commands'),
         'Git menu displayed a literal newline escape.');
+    $output = command([PHP_BINARY, $entry], $launch, "2\n1\n$frontMatterFile\ny\n0\n");
+    check(str_contains($output, 'File date commands') && str_contains($output, 'Applied creation dates: 1'),
+        'Front-matter file-date CLI workflow failed.');
 
     file_put_contents($temp . '/sensitive.txt', "token=needle needle\n");
     $git(['add', 'sensitive.txt']);

@@ -29,22 +29,71 @@ final class Cli
         }
 
         while (true) {
-            echo "\nFile Helper\n  1) Git commands\n  0) Exit\n";
+            echo "\nFile Helper\n  1) Git commands\n  2) File date commands\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;
             }
-            if ($choice !== '1') {
-                echo "Please enter 1 or 0.\n";
+            if (!in_array($choice, ['1', '2'], true)) {
+                echo "Please enter 1, 2, or 0.\n";
                 continue;
             }
             try {
-                if (!$this->gitMenu()) {
+                $continue = $choice === '1' ? $this->gitMenu() : $this->fileDateMenu();
+                if (!$continue) {
                     return 0;
                 }
             } catch (Throwable $error) {
                 fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
             }
+        }
+    }
+
+    private function fileDateMenu(): bool
+    {
+        while (true) {
+            echo FileDateCategory::menu();
+            $choice = $this->ask('Choose a file date command: ');
+            if ($choice === null || $choice === '0') {
+                return false;
+            }
+            if ($choice === 'b') {
+                return true;
+            }
+            if (!array_key_exists($choice, FileDateCategory::commands())) {
+                echo "Please enter 1, b, or 0.\n";
+                continue;
+            }
+            try {
+                $this->applyFrontMatterDates();
+            } catch (Throwable $error) {
+                fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
+            }
+        }
+    }
+
+    private function applyFrontMatterDates(): void
+    {
+        $input = $this->ask('File or folder path (blank to cancel): ');
+        if ($input === null || $input === '') {
+            return;
+        }
+        $path = realpath(self::expandPath($input));
+        if ($path === false || (!is_file($path) && !is_dir($path))) {
+            throw new RuntimeException('That file or folder does not exist.');
+        }
+        FrontMatterDate::requireCreationDateSupport();
+        echo "\nTarget: " . $path . "\n";
+        echo "Field: date_created\n";
+        echo "Recognized dates will be applied as macOS file creation dates.\n";
+        if (strtolower($this->ask('Apply front-matter dates? [y/N]: ') ?? '') !== 'y') {
+            echo "Cancelled.\n";
+            return;
+        }
+        $result = FrontMatterDate::applyToPath($path);
+        echo 'Applied creation dates: ' . $result['updated'] . "\n";
+        if ($result['invalid'] !== []) {
+            echo 'Skipped invalid date_created values: ' . implode(', ', $result['invalid']) . "\n";
         }
     }
 

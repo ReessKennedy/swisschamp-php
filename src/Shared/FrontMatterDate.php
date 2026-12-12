@@ -84,6 +84,25 @@ final class FrontMatterDate
         return ['updated' => $updated, 'invalid' => $invalid];
     }
 
+    /** @return array{updated: int, invalid: list<string>} */
+    public static function applyToPath(string $path, string $field = self::FIELD): array
+    {
+        if (is_dir($path)) {
+            return self::applyToDirectory($path, $field);
+        }
+        self::requireCreationDateSupport();
+        try {
+            $date = self::fromFile($path, $field);
+            if ($date === null) {
+                return ['updated' => 0, 'invalid' => []];
+            }
+            self::setCreationDate($path, $date);
+            return ['updated' => 1, 'invalid' => []];
+        } catch (RuntimeException) {
+            return ['updated' => 0, 'invalid' => [basename($path)]];
+        }
+    }
+
     public static function setCreationDate(string $path, DateTimeImmutable $date): void
     {
         self::requireCreationDateSupport();

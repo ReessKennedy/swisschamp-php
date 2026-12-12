@@ -10,6 +10,7 @@ php /path/to/git-helper-cli-php/git-helper.php
 
 | Category | Tool | Guide |
 | --- | --- | --- |
+| File dates | Apply `date_created` front-matter dates | — |
 | Git | Change the latest commit's date | [Change commit date](src/Features/Git/ChangeCommitDate/README.md) |
 | Git | Extract a folder into a new repository with its history | [Extract folder](src/Features/Git/ExtractFolder/README.md) |
 | Git | Merge a repository or selected content into another repository | [Merge repository or content](src/Features/Git/MergeRepository/README.md) |
@@ -30,6 +31,7 @@ No Composer packages are required. Tool 1 and tool 4 work without git-filter-rep
 - `git-helper.php`: entry point.
 - `src/Application/`: top-level application and menu flow.
 - `src/Shared/`: reusable Git command execution and repository operations.
+- `src/Features/FileDate/`: file-date category and front-matter date workflow.
 - `src/Features/Git/`: Git category, workflows, and feature-local documentation.
 - `docs/README.md`: documentation index; detailed workflow guides live beside their feature code.
 
@@ -42,3 +44,5 @@ php tests/run.php
 ```
 
 The tests use temporary repositories. They cover date changes, staged/unstaged preservation, interactive repository selection, and actual history extraction with renames, deleted files, mixed commits, and source integrity. They do not amend or extract this project's repository.
+
+The file-date command scans a file or folder for YAML front matter containing `date_created` and applies recognized values as macOS creation dates. It requires the `SetFile` command from the Xcode Command Line Tools.
