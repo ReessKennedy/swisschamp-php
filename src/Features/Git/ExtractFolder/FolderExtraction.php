@@ -114,13 +114,12 @@ final class FolderExtraction
             }
             $args = ['filter-repo', '--preserve-commit-hashes'];
             if ($this->followFiles) {
-                require_once __DIR__ . '/FileHistory.php';
-                $snapshots = FileHistory::snapshots($copy, $this->sourceHead, $this->paths[0], $progress);
                 $data = tmpfile();
                 if ($data === false) throw new RuntimeException('Could not create history plan.');
                 try {
-                    fwrite($data, json_encode($snapshots, JSON_THROW_ON_ERROR));
-                    fflush($data);
+                    $progress && $progress('Tracing selected file history with Go...');
+                    Command::run(['go', 'run', __DIR__ . '/tracer/main.go', $copy->directory(),
+                        $this->sourceHead, $this->paths[0], stream_get_meta_data($data)['uri']]);
                     $location = base64_encode(stream_get_meta_data($data)['uri']);
                     $callback = "import json, base64\n"
                         . "global finance_history_plan\n"
