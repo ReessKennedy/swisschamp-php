@@ -1,6 +1,6 @@
 # Swiss Champ PHP
 
-A growing PHP command line toolkit with guided menus. Git and file date utilities are the first categories. Run it from anywhere; each tool asks for the paths it needs.
+A growing PHP command line toolkit with guided menus. Run it from anywhere; each tool asks for the paths it needs.
 
 ```sh
 php /path/to/swiss-champ-php/champ.php
@@ -11,6 +11,7 @@ php /path/to/swiss-champ-php/champ.php
 | Category | Tool | Guide |
 | --- | --- | --- |
 | File dates | Apply `date_created` front-matter dates | — |
+| Databases | Connect to PostgreSQL in Docker over SSH | See below |
 | Git | Change the latest commit's date | [Change commit date](src/Features/Git/ChangeCommitDate/README.md) |
 | Git | Extract a folder into a new repository with its history | [Extract folder](src/Features/Git/ExtractFolder/README.md) |
 | Git | Merge a repository or selected content into another repository | [Merge repository or content](src/Features/Git/MergeRepository/README.md) |
@@ -22,13 +23,18 @@ Each tool previews its operation before making changes. Confirmation defaults to
 ## Requirements
 
 - PHP 8.1+ CLI and Git, available on your `PATH`.
+- OpenSSH for the PostgreSQL connection workflow; Docker and `psql` must be available on the selected server.
 - Tools 2, 3, and 5 also require [git-filter-repo](https://github.com/newren/git-filter-repo). Install it with `brew install git-filter-repo` on macOS or `pipx install git-filter-repo` with pipx. Check availability with `git filter-repo --version`.
 
 No Composer packages or build step are required. Changes to PHP source are available on the next run. The legacy `git-helper.php` launcher also works. Git tools 1 and 4 work without git-filter-repo; tools 2, 3, and 5 report a missing dependency with installation instructions.
 
 ## Local settings and credentials
 
-No current tool loads credentials. For future integrations, keep local settings in the ignored `config.local.php` and secrets in the ignored `.secrets/` directory. Create it with `mkdir -m 700 .secrets`, and keep credential files owner readable (`chmod 600`). Do not put passwords or tokens in source files, committed examples, or command arguments. Each future feature should use one shared credential loader rather than reading private files independently. This layout mirrors the Go project's division between feature code and shared services, making a later port straightforward.
+Copy `config.example.json` to the ignored `config.local.json`, then define your servers there. Each server needs a display name, SSH host and user, Docker container, and PostgreSQL user and database. `ssh_port` defaults to 22. Set `identity_file` to a private key path (such as `~/.ssh/id_ed25519`), or omit it to let OpenSSH use your agent, SSH config, or a password prompt. The public key belongs on the server. The password is never stored in Champ's profile or passed on a command line. Normal SSH host-key verification stays enabled.
+
+Choose **3. Databases → 1. Connect to PostgreSQL**, then select a named server. Champ runs the isolated Bash script in `src/Features/Databases/Postgres/` to SSH to that server and start interactive `psql` in its Docker container. Type `\q` to leave `psql`. The PostgreSQL server may prompt separately for its database password if its authentication requires one. This first database workflow only opens a connection; it does not run the admin actions in the separate `/Users/reess/Desktop/postgres-connect/postgres-menu.sh` utility.
+
+For future integrations, keep other local settings in the ignored `config.local.php` and secrets in the ignored `.secrets/` directory. Create it with `mkdir -m 700 .secrets`, and keep credential files owner readable (`chmod 600`). Do not put passwords or tokens in source files or committed examples. Shared server profiles live in `src/Shared/` so other features can reuse them.
 
 ## Development
 
@@ -37,6 +43,7 @@ No current tool loads credentials. For future integrations, keep local settings 
 - `src/Shared/`: reusable command execution, file dates, and repository operations.
 - `src/Features/FileDate/`: file-date wizard and front-matter date workflow.
 - `src/Features/Git/`: Git wizard, operations, and feature-local documentation.
+- `src/Features/Databases/`: database wizard and isolated PostgreSQL Bash connector.
 - `docs/README.md`: documentation index; detailed workflow guides live beside their feature code.
 
 To add a utility, put its workflow under `src/Features/<Area>/`, reuse code from `src/Shared/` when it has a real second use, add its class to `bootstrap.php`, register it in the menu, and update this README. Keep terminal prompts in the wizard; operations should remain callable without terminal input.

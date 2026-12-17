@@ -4,6 +4,7 @@ declare(strict_types=1);
 require __DIR__ . '/../src/Application/bootstrap.php';
 require __DIR__ . '/extraction.php';
 require __DIR__ . '/merge.php';
+require __DIR__ . '/database.php';
 
 use SwissChamp\Cli;
 use SwissChamp\FrontMatterDate;
@@ -120,7 +121,7 @@ try {
     $output = command([PHP_BINARY, $entry], $launch, "1\n1\n\"$temp\"\n1\n2024-01-02 03:04:05\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && $repo->latest()['hash'] === $after, 'Cancellation changed HEAD.');
     $output = command([PHP_BINARY, $entry], $launch, "9\n1\n1\n$launch/missing\n$launch\n\"$temp\"\n2\n\"file with spaces.txt\"\ny\n0\n");
-    check(str_contains($output, 'Please enter 1, 2, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
+    check(str_contains($output, 'Please enter 1, 2, 3, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
     check(substr_count($output, 'Cannot use that repository:') === 2, 'Invalid repository paths should allow retry.');
     check(str_contains($output, 'Repository: ' . $repo->directory()), 'Preview omitted the selected repository.');
     check((new DateTimeImmutable($repo->latest()['commitDate']))->getTimestamp() === filemtime($file), 'CLI did not use file mtime.');
@@ -182,6 +183,7 @@ try {
     echo "All tests passed: parsing, file dates, amend integrity, staged/unstaged preservation, stale HEAD, repository selection from outside the repo, invalid-path retries, subfolders, menus, cancellation, EOF, and empty commits.\n";
     testFolderExtraction($launch, $entry);
     testRepositoryMerge($launch, $entry);
+    testDatabaseConnection($temp, $entry);
 } finally {
     removeDirectory($temp);
     removeDirectory($launch);

@@ -18,6 +18,8 @@ spl_autoload_register(static function (string $class): void {
         'FileDateWizard' => 'Features/FileDate/FileDateWizard.php',
         'GitCategory' => 'Features/Git/GitCategory.php',
         'GitWizard' => 'Features/Git/GitWizard.php',
+        'DatabaseWizard' => 'Features/Databases/DatabaseWizard.php',
+        'ServerProfiles' => 'Shared/ServerProfiles.php',
         'FolderExtraction' => 'Features/Git/ExtractFolder/FolderExtraction.php',
         'RepositoryMerge' => 'Features/Git/MergeRepository/RepositoryMerge.php',
         'HistorySearch' => 'Features/Git/SearchHistory/HistorySearch.php',

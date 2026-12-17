@@ -27,17 +27,21 @@ final class Cli extends Wizard
         }
 
         while (true) {
-            echo "\nSwiss Champ\n  1) Git\n  2) File dates\n  0) Exit\n";
+            echo "\nSwiss Champ\n  1) Git\n  2) File dates\n  3) Databases\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;
             }
-            if (!in_array($choice, ['1', '2'], true)) {
-                echo "Please enter 1, 2, or 0.\n";
+            if (!in_array($choice, ['1', '2', '3'], true)) {
+                echo "Please enter 1, 2, 3, or 0.\n";
                 continue;
             }
             try {
-                $continue = $choice === '1' ? (new GitWizard())->run() : (new FileDateWizard())->run();
+                $continue = match ($choice) {
+                    '1' => (new GitWizard())->run(),
+                    '2' => (new FileDateWizard())->run(),
+                    '3' => (new DatabaseWizard())->run(),
+                };
                 if (!$continue) {
                     return 0;
                 }
