@@ -5,22 +5,15 @@ use SwissChamp\ServerProfiles;
 
 function testDatabaseConnection(string $temp, string $entry): void
 {
-    $config = $temp . '/servers.json';
-    file_put_contents($config, json_encode(['servers' => [[
-        'name' => 'Test server', 'host' => 'example.com', 'ssh_user' => 'root',
-        'postgres_container' => 'postgres', 'postgres_user' => 'postgres',
-        'postgres_database' => 'postgres',
-    ]]]));
-    $profiles = ServerProfiles::load($config);
-    check(count($profiles) === 1 && $profiles[0]['ssh_port'] === 22 && $profiles[0]['identity_file'] === '',
+    file_put_contents($temp . '/servers.toml', "[servers.test]\nhost = \"example.com\"\nssh_user = \"root\"\n");
+    file_put_contents($temp . '/postgres.toml', "[connections.test]\nserver = \"test\"\ncontainer = \"postgres\"\nuser = \"postgres\"\ndatabase = \"postgres\"\n");
+    $profiles = ServerProfiles::load($temp);
+    check(count($profiles) === 1 && $profiles[0]['name'] === 'test' && $profiles[0]['ssh_port'] === 22 && $profiles[0]['identity_file'] === '',
         'Server profile defaults failed.');
 
-    file_put_contents($config, json_encode(['servers' => [[
-        'name' => 'Bad server', 'host' => '-oProxyCommand=bad', 'ssh_user' => 'root',
-        'postgres_container' => 'postgres', 'postgres_user' => 'postgres',
-        'postgres_database' => 'postgres',
-    ]]]));
-    rejects(fn () => ServerProfiles::load($config), 'Accepted an SSH option as a host.');
+    file_put_contents($temp . '/servers.toml', "[servers.test]\nhost = \"-oProxyCommand=bad\"\nssh_user = \"root\"\n");
+    rejects(fn () => ServerProfiles::load($temp), 'Accepted an SSH option as a host.');
+    file_put_contents($temp . '/servers.toml', "[servers.test]\nhost = \"example.com\"\nssh_user = \"root\"\n");
 
     $fakeBin = $temp . '/fake-bin';
     mkdir($fakeBin);
@@ -38,7 +31,13 @@ function testDatabaseConnection(string $temp, string $entry): void
         && str_contains($output, "docker exec -it 'db-container' 'psql' '-X' '-U' 'admin' '-d' 'postgres'"),
         'PostgreSQL connection script did not forward the selected server and database.');
 
-    $output = command([PHP_BINARY, $entry], $temp, "3\nb\n0\n");
+    $previousConfig = getenv('CHAMP_CONFIG_DIR');
+    putenv('CHAMP_CONFIG_DIR=' . $temp);
+    try {
+        $output = command([PHP_BINARY, $entry], $temp, "3\nb\n0\n");
+    } finally {
+        $previousConfig === false ? putenv('CHAMP_CONFIG_DIR') : putenv('CHAMP_CONFIG_DIR=' . $previousConfig);
+    }
     check(str_contains($output, "\nDatabases\n") && str_contains($output, 'Connect to PostgreSQL'),
         'Database menu was not available.');
     echo "Database connection tests passed: profile validation, SSH argument forwarding, and menu.\n";

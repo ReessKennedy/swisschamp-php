@@ -24,10 +24,9 @@ final class DatabaseWizard extends Wizard
 
     private function connectPostgres(): void
     {
-        $root = dirname(__DIR__, 3);
-        $profiles = ServerProfiles::load($root . '/config.local.json');
+        $profiles = ServerProfiles::load(ServerProfiles::defaultDirectory());
         if ($profiles === []) {
-            echo "No servers are defined in config.local.json.\n";
+            echo "No PostgreSQL profiles are defined in postgres.toml.\n";
             return;
         }
         echo "\nWhich server?\n";

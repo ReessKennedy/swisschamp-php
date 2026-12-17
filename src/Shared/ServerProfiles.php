@@ -3,67 +3,59 @@ declare(strict_types=1);
 
 namespace SwissChamp;
 
-use JsonException;
 use RuntimeException;
 
 final class ServerProfiles
 {
     /** @return list<array{name: string, host: string, ssh_user: string, ssh_port: int, identity_file: string, postgres_container: string, postgres_user: string, postgres_database: string}> */
-    public static function load(string $path): array
+    public static function load(string $directory): array
     {
-        if (!is_file($path)) {
-            throw new RuntimeException('No server profiles found. Copy config.example.json to config.local.json and edit it.');
-        }
-        try {
-            $config = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $error) {
-            throw new RuntimeException('Invalid server profile JSON: ' . $error->getMessage(), 0, $error);
-        }
-        if (!is_array($config) || !isset($config['servers']) || !is_array($config['servers']) || !array_is_list($config['servers'])) {
-            throw new RuntimeException('config.local.json must contain a servers list.');
-        }
+        $servers = self::read($directory . '/servers.toml', 'servers');
+        $connections = self::read($directory . '/postgres.toml', 'connections');
         $profiles = [];
-        foreach ($config['servers'] as $index => $server) {
-            if (!is_array($server)) {
-                throw new RuntimeException('Server profile ' . ($index + 1) . ' must be an object.');
-            }
-            foreach (['name', 'host', 'ssh_user', 'postgres_container', 'postgres_user', 'postgres_database'] as $field) {
-                if (!isset($server[$field]) || !is_string($server[$field]) || trim($server[$field]) === '') {
-                    throw new RuntimeException('Server profile ' . ($index + 1) . ' needs ' . $field . '.');
-                }
-            }
-            foreach (['host', 'ssh_user', 'postgres_container', 'postgres_user', 'postgres_database'] as $field) {
-                if (!preg_match('/^[A-Za-z0-9_.:-]+$/D', $server[$field]) || str_starts_with($server[$field], '-')) {
-                    throw new RuntimeException('Invalid ' . $field . ' in server profile ' . ($index + 1) . '.');
-                }
-            }
+        foreach ($connections as $name => $connection) {
+            if (!is_array($connection) || !is_string($connection['server'] ?? null)) throw new RuntimeException("PostgreSQL profile $name must specify a server.");
+            $serverName = $connection['server'];
+            $server = $servers[$serverName] ?? null;
+            if (!is_array($server)) throw new RuntimeException("PostgreSQL profile $name references unknown server $serverName.");
+            foreach (['host', 'ssh_user'] as $field) if (!is_string($server[$field] ?? null) || trim($server[$field]) === '') throw new RuntimeException("Server $serverName needs $field.");
+            foreach (['container', 'user', 'database'] as $field) if (!is_string($connection[$field] ?? null) || trim($connection[$field]) === '') throw new RuntimeException("PostgreSQL profile $name needs $field.");
+            foreach (['host' => $server['host'], 'ssh_user' => $server['ssh_user'], 'container' => $connection['container'], 'user' => $connection['user'], 'database' => $connection['database']] as $field => $value) if (!preg_match('/^[A-Za-z0-9_.:-]+$/D', $value) || str_starts_with($value, '-')) throw new RuntimeException("Invalid $field in profile $name.");
             $port = $server['ssh_port'] ?? 22;
-            if (!is_int($port) || $port < 1 || $port > 65535) {
-                throw new RuntimeException('Invalid ssh_port in server profile ' . ($index + 1) . '.');
-            }
+            if (!is_int($port) || $port < 1 || $port > 65535) throw new RuntimeException("Invalid ssh_port in server $serverName.");
             $identity = $server['identity_file'] ?? '';
-            if (!is_string($identity)) {
-                throw new RuntimeException('Invalid identity_file in server profile ' . ($index + 1) . '.');
-            }
+            if (!is_string($identity)) throw new RuntimeException("Invalid identity_file in server $serverName.");
             if (str_starts_with($identity, '~/')) {
                 $home = getenv('HOME');
-                if (!$home) {
-                    throw new RuntimeException('HOME is unavailable for the SSH identity path.');
-                }
+                if (!$home) throw new RuntimeException('HOME is unavailable for the SSH identity path.');
                 $identity = $home . substr($identity, 1);
             }
-            if ($identity !== '' && !is_file($identity)) {
-                throw new RuntimeException('SSH identity file not found for server profile ' . ($index + 1) . '.');
-            }
+            if ($identity !== '' && !is_file($identity)) throw new RuntimeException("SSH identity file not found for server $serverName.");
             $profiles[] = [
-                'name' => $server['name'], 'host' => $server['host'],
-                'ssh_user' => $server['ssh_user'], 'ssh_port' => $port,
-                'identity_file' => $identity,
-                'postgres_container' => $server['postgres_container'],
-                'postgres_user' => $server['postgres_user'],
-                'postgres_database' => $server['postgres_database'],
+                'name' => is_string($connection['name'] ?? null) ? $connection['name'] : (string) $name,
+                'host' => $server['host'], 'ssh_user' => $server['ssh_user'], 'ssh_port' => $port,
+                'identity_file' => $identity, 'postgres_container' => $connection['container'],
+                'postgres_user' => $connection['user'], 'postgres_database' => $connection['database'],
             ];
         }
         return $profiles;
+    }
+
+    public static function defaultDirectory(): string
+    {
+        $configured = getenv('CHAMP_CONFIG_DIR');
+        if ($configured !== false && $configured !== '') return rtrim($configured, '/');
+        $home = getenv('HOME');
+        if ($home === false || $home === '') throw new RuntimeException('HOME is unavailable. Set CHAMP_CONFIG_DIR.');
+        return $home . '/.config/champ';
+    }
+
+    /** @return array<string, mixed> */
+    private static function read(string $path, string $root): array
+    {
+        if (!is_file($path)) throw new RuntimeException("Missing $path. Copy the example TOML files into " . self::defaultDirectory() . '.');
+        $parsed = Toml::parse((string) file_get_contents($path), basename($path));
+        if (!isset($parsed[$root]) || !is_array($parsed[$root])) throw new RuntimeException("$path must define [$root.*] tables.");
+        return $parsed[$root];
     }
 }

@@ -1,0 +1,9 @@
+# Copy this file to ~/.config/champ/postgres.toml.
+
+[connections.production]
+name = "Production PostgreSQL"
+server = "production"
+container = "postgres"
+user = "postgres"
+database = "postgres"
+# Passwords belong in Keychain later, not in this file.

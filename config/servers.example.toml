@@ -1,0 +1,7 @@
+# Copy this file to ~/.config/champ/servers.toml.
+
+[servers.production]
+host = "example.com"
+ssh_user = "root"
+ssh_port = 22
+identity_file = "~/.ssh/id_ed25519"

@@ -30,11 +30,11 @@ No Composer packages or build step are required. Changes to PHP source are avail
 
 ## Local settings and credentials
 
-Copy `config.example.json` to the ignored `config.local.json`, then define your servers there. Each server needs a display name, SSH host and user, Docker container, and PostgreSQL user and database. `ssh_port` defaults to 22. Set `identity_file` to a private key path (such as `~/.ssh/id_ed25519`), or omit it to let OpenSSH use your agent, SSH config, or a password prompt. The public key belongs on the server. The password is never stored in Champ's profile or passed on a command line. Normal SSH host-key verification stays enabled.
+Create `~/.config/champ/` and copy [servers.example.toml](config/servers.example.toml) to `~/.config/champ/servers.toml` and [postgres.example.toml](config/postgres.example.toml) to `~/.config/champ/postgres.toml`. `servers.toml` contains reusable SSH server definitions; `postgres.toml` refers to a server and contains PostgreSQL connection details. Set `CHAMP_CONFIG_DIR` when you need another configuration directory. `ssh_port` defaults to 22. Set `identity_file` to a private key path (such as `~/.ssh/id_ed25519`), or omit it to let OpenSSH use your agent, SSH config, or a password prompt. The public key belongs on the server. Passwords are never stored in TOML or passed on a command line. Normal SSH host-key verification stays enabled.
 
 Choose **3. Databases → 1. Connect to PostgreSQL**, then select a named server. Champ runs the isolated Bash script in `src/Features/Databases/Postgres/` to SSH to that server and start interactive `psql` in its Docker container. Type `\q` to leave `psql`. The PostgreSQL server may prompt separately for its database password if its authentication requires one. This first database workflow only opens a connection; it does not run the admin actions in the separate `/Users/reess/Desktop/postgres-connect/postgres-menu.sh` utility.
 
-For future integrations, keep other local settings in the ignored `config.local.php` and secrets in the ignored `.secrets/` directory. Create it with `mkdir -m 700 .secrets`, and keep credential files owner readable (`chmod 600`). Do not put passwords or tokens in source files or committed examples. Shared server profiles live in `src/Shared/` so other features can reuse them.
+For future integrations, add another service TOML file beside `postgres.toml` rather than growing one global file. Keep passwords and tokens in the future shared Keychain credential service, not in TOML. Shared server profiles live in `src/Shared/` so other features can reuse them.
 
 ## Development
 
@@ -44,6 +44,7 @@ For future integrations, keep other local settings in the ignored `config.local.
 - `src/Features/FileDate/`: file-date wizard and front-matter date workflow.
 - `src/Features/Git/`: Git wizard, operations, and feature-local documentation.
 - `src/Features/Databases/`: database wizard and isolated PostgreSQL Bash connector.
+- `config/`: committed TOML templates for the per-service local configuration files.
 - `docs/README.md`: documentation index; detailed workflow guides live beside their feature code.
 
 To add a utility, put its workflow under `src/Features/<Area>/`, reuse code from `src/Shared/` when it has a real second use, add its class to `bootstrap.php`, register it in the menu, and update this README. Keep terminal prompts in the wizard; operations should remain callable without terminal input.

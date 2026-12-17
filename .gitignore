@@ -1,9 +1,10 @@
-docs/
+docs-swiss-champ-php/
 # Private local settings and credentials.
 /.secrets/
 /credentials/
 /config.local.php
 /config.local.json
+/config.local.toml
 /.env
 /.env.*
 !/.env.example
