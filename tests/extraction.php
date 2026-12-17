@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use GitHelper\Command;
-use GitHelper\FolderExtraction;
-use GitHelper\GitRepository;
+use SwissChamp\Command;
+use SwissChamp\FolderExtraction;
+use SwissChamp\GitRepository;
 
 function testFolderExtraction(string $root, string $entry): void
 {

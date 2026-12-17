@@ -12,7 +12,7 @@ The repository must have a full history and a clean working tree. Shallow clones
 
 ## Walkthrough
 
-1. Run `php /path/to/git-helper-cli-php/git-helper.php`.
+1. Run `php /path/to/swiss-champ-php/champ.php`.
 2. Select **5) Remove text from repository history**.
 3. Enter the local repository folder path.
 4. Enter the exact literal text to remove. Matching is case-sensitive.

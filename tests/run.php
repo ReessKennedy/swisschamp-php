@@ -1,22 +1,13 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/../src/Shared/Command.php';
-require __DIR__ . '/../src/Shared/FrontMatterDate.php';
-require __DIR__ . '/../src/Shared/GitRepository.php';
-require __DIR__ . '/../src/Features/Git/ExtractFolder/FolderExtraction.php';
-require __DIR__ . '/../src/Features/Git/MergeRepository/RepositoryMerge.php';
-require __DIR__ . '/../src/Features/Git/SearchHistory/HistorySearch.php';
-require __DIR__ . '/../src/Features/Git/RemoveHistoryText/HistoryRemoval.php';
-require __DIR__ . '/../src/Features/Git/GitCategory.php';
-require __DIR__ . '/../src/Features/FileDate/FileDateCategory.php';
-require __DIR__ . '/../src/Application/Cli.php';
+require __DIR__ . '/../src/Application/bootstrap.php';
 require __DIR__ . '/extraction.php';
 require __DIR__ . '/merge.php';
 
-use GitHelper\Cli;
-use GitHelper\FrontMatterDate;
-use GitHelper\GitRepository;
+use SwissChamp\Cli;
+use SwissChamp\FrontMatterDate;
+use SwissChamp\GitRepository;
 
 function command(array $args, string $cwd, string $input = ''): string
 {
@@ -67,7 +58,7 @@ mkdir($temp);
 $launch = $temp . '-launcher';
 mkdir($launch);
 $git = fn (array $args): string => command(array_merge(['git'], $args), $temp);
-$entry = dirname(__DIR__) . '/git-helper.php';
+$entry = dirname(__DIR__) . '/champ.php';
 try {
     date_default_timezone_set('America/New_York');
     check(FrontMatterDate::fromString("---\ndate_created: 2021-07-25\ntitle: Test\n---\nBody")?->format('Y-m-d H:i:s')
@@ -145,7 +136,9 @@ try {
     $output = command([PHP_BINARY, $entry], $launch, "1\n1\n");
     check(!str_contains($output, 'Change latest commit date'), 'EOF at repository prompt did not cancel.');
     $output = command([PHP_BINARY, $entry], $temp, '');
-    check(str_contains($output, 'File Helper'), 'EOF handling failed.');
+    check(str_contains($output, 'Swiss Champ'), 'EOF handling failed.');
+    $legacy = command([PHP_BINARY, dirname(__DIR__) . '/git-helper.php'], $temp, '');
+    check(str_contains($legacy, 'Swiss Champ'), 'Legacy launcher did not start Champ.');
     $output = command([PHP_BINARY, $entry], $temp, "1\n0\n");
     check(str_contains($output, "\nGit commands\n") && !str_contains($output, '\\nGit commands'),
         'Git menu displayed a literal newline escape.');
@@ -159,10 +152,10 @@ try {
     unlink($temp . '/sensitive.txt');
     $git(['add', '-u']);
     $git(['commit', '-qm', 'Remove sensitive test file']);
-    $search = \GitHelper\HistorySearch::search($repo, 'needle');
+    $search = \SwissChamp\HistorySearch::search($repo, 'needle');
     check($search['total'] === 2 && $search['files'] === ['sensitive.txt' => 2],
         'History search did not count matches in a deleted file.');
-    check(\GitHelper\HistorySearch::search($repo, 'not-present')['total'] === 0,
+    check(\SwissChamp\HistorySearch::search($repo, 'not-present')['total'] === 0,
         'History search reported a false positive.');
     $output = command([PHP_BINARY, $entry], $launch, "1\n4\n$temp\nneedle\n0\n");
     check(str_contains($output, 'Total instances: 2') && str_contains($output, '  sensitive.txt (2)'),
@@ -179,7 +172,7 @@ try {
     $output = command([PHP_BINARY, $entry], $launch, "1\n5\n$temp\nneedle\ny\n0\n");
     check(str_contains($output, 'Updated HEAD:') && !str_contains($git(['log', '--all', '--format=%B']), 'needle'),
         'CLI history removal workflow did not rewrite commit messages.');
-    check(\GitHelper\HistorySearch::search($repo, 'needle')['total'] === 0,
+    check(\SwissChamp\HistorySearch::search($repo, 'needle')['total'] === 0,
         'History removal left text in reachable file history.');
 
     // An empty latest commit must remain empty, even with staged work present.

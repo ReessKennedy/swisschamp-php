@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+
+// The class map keeps loading explicit while feature folders remain independent.
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'SwissChamp\\';
+    if (!str_starts_with($class, $prefix)) {
+        return;
+    }
+
+    $files = [
+        'Cli' => 'Application/Cli.php',
+        'Wizard' => 'Application/Wizard.php',
+        'Command' => 'Shared/Command.php',
+        'FrontMatterDate' => 'Shared/FrontMatterDate.php',
+        'GitRepository' => 'Shared/GitRepository.php',
+        'FileDateCategory' => 'Features/FileDate/FileDateCategory.php',
+        'FileDateWizard' => 'Features/FileDate/FileDateWizard.php',
+        'GitCategory' => 'Features/Git/GitCategory.php',
+        'GitWizard' => 'Features/Git/GitWizard.php',
+        'FolderExtraction' => 'Features/Git/ExtractFolder/FolderExtraction.php',
+        'RepositoryMerge' => 'Features/Git/MergeRepository/RepositoryMerge.php',
+        'HistorySearch' => 'Features/Git/SearchHistory/HistorySearch.php',
+        'HistoryRemoval' => 'Features/Git/RemoveHistoryText/HistoryRemoval.php',
+    ];
+    $name = substr($class, strlen($prefix));
+    if (isset($files[$name])) {
+        require __DIR__ . '/../' . $files[$name];
+    }
+});

@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use GitHelper\GitRepository;
-use GitHelper\RepositoryMerge;
+use SwissChamp\GitRepository;
+use SwissChamp\RepositoryMerge;
 
 function testRepositoryMerge(string $root, string $entry): void
 {

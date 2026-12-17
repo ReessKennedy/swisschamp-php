@@ -4,7 +4,7 @@ Use this when work was committed later than intended and you want its latest com
 
 ## Walkthrough
 
-1. Run `php /path/to/git-helper-cli-php/git-helper.php` from any directory.
+1. Run `php /path/to/swiss-champ-php/champ.php` from any directory.
 2. Select **1) Change the latest commit's date**.
 3. Enter the local repository folder path. Invalid repositories let you retry; blank input cancels. A repository must already have a commit.
 4. Select **1) Enter a date manually** or **2) Use a file's modification date**.
@@ -29,7 +29,7 @@ A date and time are required. Seconds are optional. Invalid calendar dates are r
 Without an explicit offset, the helper uses the system timezone on macOS and systems with a zoneinfo `/etc/localtime` symlink, or PHP's configured timezone otherwise. The prompt shows the timezone in use. You can set it explicitly:
 
 ```sh
-TZ=America/New_York php /path/to/git-helper-cli-php/git-helper.php
+TZ=America/New_York php /path/to/swiss-champ-php/champ.php
 ```
 
 ## File modification dates

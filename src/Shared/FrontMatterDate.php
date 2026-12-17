@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace GitHelper;
+namespace SwissChamp;
 
 use DateTimeImmutable;
 use RecursiveDirectoryIterator;
