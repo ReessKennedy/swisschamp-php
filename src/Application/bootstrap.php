@@ -13,7 +13,7 @@ spl_autoload_register(static function (string $class): void {
         'Wizard' => 'Application/Wizard.php',
         'Command' => 'Shared/Command.php',
         'FrontMatterDate' => 'Shared/FrontMatterDate.php',
-        'GitRepository' => 'Shared/GitRepository.php',
+        'GitRepository' => 'Features/Git/GitRepository.php',
         'FileDateCategory' => 'Features/FileDate/FileDateCategory.php',
         'FileDateWizard' => 'Features/FileDate/FileDateWizard.php',
         'GitCategory' => 'Features/Git/GitCategory.php',

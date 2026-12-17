@@ -54,7 +54,7 @@ function removeDirectory(string $path): void
     rmdir($path);
 }
 
-$temp = sys_get_temp_dir() . '/git-helper-test-' . bin2hex(random_bytes(6));
+$temp = sys_get_temp_dir() . '/champ-test-' . bin2hex(random_bytes(6));
 mkdir($temp);
 $launch = $temp . '-launcher';
 mkdir($launch);
@@ -138,8 +138,6 @@ try {
     check(!str_contains($output, 'Change latest commit date'), 'EOF at repository prompt did not cancel.');
     $output = command([PHP_BINARY, $entry], $temp, '');
     check(str_contains($output, 'Swiss Champ'), 'EOF handling failed.');
-    $legacy = command([PHP_BINARY, dirname(__DIR__) . '/git-helper.php'], $temp, '');
-    check(str_contains($legacy, 'Swiss Champ'), 'Legacy launcher did not start Champ.');
     $output = command([PHP_BINARY, $entry], $temp, "1\n0\n");
     check(str_contains($output, "\nGit commands\n") && !str_contains($output, '\\nGit commands'),
         'Git menu displayed a literal newline escape.');

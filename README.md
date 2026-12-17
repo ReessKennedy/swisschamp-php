@@ -26,7 +26,7 @@ Each tool previews its operation before making changes. Confirmation defaults to
 - OpenSSH for the PostgreSQL connection workflow; Docker and `psql` must be available on the selected server.
 - Tools 2, 3, and 5 also require [git-filter-repo](https://github.com/newren/git-filter-repo). Install it with `brew install git-filter-repo` on macOS or `pipx install git-filter-repo` with pipx. Check availability with `git filter-repo --version`.
 
-No Composer packages or build step are required. Changes to PHP source are available on the next run. The legacy `git-helper.php` launcher also works. Git tools 1 and 4 work without git-filter-repo; tools 2, 3, and 5 report a missing dependency with installation instructions.
+No Composer packages or build step are required. Changes to PHP source are available on the next run. Git tools 1 and 4 work without git-filter-repo; tools 2, 3, and 5 report a missing dependency with installation instructions.
 
 ## Local settings and credentials
 
@@ -38,9 +38,9 @@ For future integrations, keep other local settings in the ignored `config.local.
 
 ## Development
 
-- `champ.php`: entry point; `git-helper.php` is a compatibility launcher.
+- `champ.php`: the only entry point.
 - `src/Application/`: top-level menu, common wizard inputs, and explicit class map in `bootstrap.php`.
-- `src/Shared/`: reusable command execution, file dates, and repository operations.
+- `src/Shared/`: code used across features, including command execution and file dates.
 - `src/Features/FileDate/`: file-date wizard and front-matter date workflow.
 - `src/Features/Git/`: Git wizard, operations, and feature-local documentation.
 - `src/Features/Databases/`: database wizard and isolated PostgreSQL Bash connector.

@@ -65,8 +65,8 @@ final class RepositoryMerge
     {
         FolderExtraction::requireDependency();
         $this->checkState();
-        $temporary = sys_get_temp_dir() . '/git-helper-merge-' . bin2hex(random_bytes(8));
-        $remote = 'git-helper-import-' . bin2hex(random_bytes(4));
+        $temporary = sys_get_temp_dir() . '/champ-git-merge-' . bin2hex(random_bytes(8));
+        $remote = 'champ-git-import-' . bin2hex(random_bytes(4));
         $remoteAdded = false;
         $merged = false;
         if (!mkdir($temporary, 0777)) {
