@@ -5,7 +5,7 @@ use SwissChamp\ServerProfiles;
 
 function testDatabaseConnection(string $temp, string $entry): void
 {
-    file_put_contents($temp . '/servers.toml', "[servers.test]\nhost = \"example.com\"\nssh_user = \"root\"\n");
+    file_put_contents($temp . '/servers.toml', "[servers.test]\nhost = \"example.com\"\nssh_user = \"root\"\nauth = \"password\"\n");
     file_put_contents($temp . '/postgres.toml', "[connections.test]\nserver = \"test\"\ncontainer = \"postgres\"\nuser = \"postgres\"\ndatabase = \"postgres\"\n");
     $profiles = ServerProfiles::load($temp);
     check(count($profiles) === 1 && $profiles[0]['name'] === 'test' && $profiles[0]['ssh_port'] === 22 && $profiles[0]['identity_file'] === '',

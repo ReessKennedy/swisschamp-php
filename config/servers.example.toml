@@ -4,4 +4,7 @@
 host = "example.com"
 ssh_user = "root"
 ssh_port = 22
-identity_file = "~/.ssh/id_ed25519"
+# For the temporary password-based test, omit identity_file and use:
+auth = "password"
+# OpenSSH will ask for the root password interactively.
+# For key auth later, use auth = "key" and set identity_file instead.

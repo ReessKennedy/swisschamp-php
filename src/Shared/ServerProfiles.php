@@ -25,12 +25,15 @@ final class ServerProfiles
             if (!is_int($port) || $port < 1 || $port > 65535) throw new RuntimeException("Invalid ssh_port in server $serverName.");
             $identity = $server['identity_file'] ?? '';
             if (!is_string($identity)) throw new RuntimeException("Invalid identity_file in server $serverName.");
+            $auth = $server['auth'] ?? ($identity === '' ? 'password' : 'key');
+            if (!is_string($auth) || !in_array($auth, ['key', 'password'], true)) throw new RuntimeException("Server $serverName auth must be key or password.");
+            if ($auth === 'key' && $identity === '') throw new RuntimeException("Server $serverName uses key auth but has no identity_file.");
             if (str_starts_with($identity, '~/')) {
                 $home = getenv('HOME');
                 if (!$home) throw new RuntimeException('HOME is unavailable for the SSH identity path.');
                 $identity = $home . substr($identity, 1);
             }
-            if ($identity !== '' && !is_file($identity)) throw new RuntimeException("SSH identity file not found for server $serverName.");
+            if ($auth === 'key' && !is_file($identity)) throw new RuntimeException("SSH identity file not found for server $serverName.");
             $profiles[] = [
                 'name' => is_string($connection['name'] ?? null) ? $connection['name'] : (string) $name,
                 'host' => $server['host'], 'ssh_user' => $server['ssh_user'], 'ssh_port' => $port,
