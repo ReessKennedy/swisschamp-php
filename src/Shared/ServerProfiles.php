@@ -7,7 +7,7 @@ use RuntimeException;
 
 final class ServerProfiles
 {
-    /** @return list<array{name: string, host: string, ssh_user: string, ssh_port: int, identity_file: string, postgres_container: string, postgres_user: string, postgres_database: string}> */
+    /** @return list<array{name: string, host: string, ssh_user: string, ssh_port: int, identity_file: string, ssh_auth: string, ssh_password: string, postgres_container: string, postgres_user: string, postgres_database: string}> */
     public static function load(string $directory): array
     {
         $servers = self::read($directory . '/servers.toml', 'servers');
@@ -26,8 +26,11 @@ final class ServerProfiles
             $identity = $server['identity_file'] ?? '';
             if (!is_string($identity)) throw new RuntimeException("Invalid identity_file in server $serverName.");
             $auth = $server['auth'] ?? ($identity === '' ? 'password' : 'key');
-            if (!is_string($auth) || !in_array($auth, ['key', 'password'], true)) throw new RuntimeException("Server $serverName auth must be key or password.");
+            if (!is_string($auth) || !in_array($auth, ['key', 'password', 'password_file'], true)) throw new RuntimeException("Server $serverName auth must be key, password, or password_file.");
             if ($auth === 'key' && $identity === '') throw new RuntimeException("Server $serverName uses key auth but has no identity_file.");
+            $password = $server['password'] ?? '';
+            if (!is_string($password)) throw new RuntimeException("Server $serverName password must be a string.");
+            if ($auth === 'password_file' && $password === '') throw new RuntimeException("Server $serverName password_file auth needs password.");
             if (str_starts_with($identity, '~/')) {
                 $home = getenv('HOME');
                 if (!$home) throw new RuntimeException('HOME is unavailable for the SSH identity path.');
@@ -38,6 +41,7 @@ final class ServerProfiles
                 'name' => is_string($connection['name'] ?? null) ? $connection['name'] : (string) $name,
                 'host' => $server['host'], 'ssh_user' => $server['ssh_user'], 'ssh_port' => $port,
                 'identity_file' => $identity, 'postgres_container' => $connection['container'],
+                'ssh_auth' => $auth, 'ssh_password' => $password,
                 'postgres_user' => $connection['user'], 'postgres_database' => $connection['database'],
             ];
         }

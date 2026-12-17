@@ -44,7 +44,7 @@ final class DatabaseWizard extends Wizard
         $script = __DIR__ . '/Postgres/postgres-connect.sh';
         $arguments = [
             '/bin/bash', $script, $profile['host'], $profile['ssh_user'],
-            (string) $profile['ssh_port'], $profile['identity_file'],
+            (string) $profile['ssh_port'], $profile['ssh_auth'], $profile['ssh_password'], $profile['identity_file'],
             $profile['postgres_container'], $profile['postgres_user'], $profile['postgres_database'],
         ];
         echo 'Connecting to ' . $profile['name'] . "...\n";

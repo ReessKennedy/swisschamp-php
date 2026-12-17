@@ -23,13 +23,24 @@ function testDatabaseConnection(string $temp, string $entry): void
     $previousPath = getenv('PATH');
     putenv('PATH=' . $fakeBin . ':' . $previousPath);
     try {
-        $output = command(['/bin/bash', $script, 'example.com', 'root', '2222', '', 'db-container', 'admin', 'postgres'], $temp);
+        $output = command(['/bin/bash', $script, 'example.com', 'root', '2222', 'password', '', '', 'db-container', 'admin', 'postgres'], $temp);
     } finally {
         putenv('PATH=' . $previousPath);
     }
     check(str_contains($output, "-p\n2222\n") && str_contains($output, "root@example.com\n")
         && str_contains($output, "docker exec -it 'db-container' 'psql' '-X' '-U' 'admin' '-d' 'postgres'"),
         'PostgreSQL connection script did not forward the selected server and database.');
+
+    file_put_contents($fakeBin . '/sshpass', "#!/bin/sh\nprintf 'SSHPASS=%s ARGS=%s\\n' \"\$SSHPASS\" \"\$*\"\n");
+    chmod($fakeBin . '/sshpass', 0700);
+    putenv('PATH=' . $fakeBin . ':' . $previousPath);
+    try {
+        $output = command(['/bin/bash', $script, 'example.com', 'root', '2222', 'password_file', 'temporary-secret', '', 'db-container', 'admin', 'postgres'], $temp);
+    } finally {
+        putenv('PATH=' . $previousPath);
+    }
+    check(str_contains($output, 'SSHPASS=temporary-secret') && str_contains($output, 'root@example.com'),
+        'Plaintext password mode did not pass the password to sshpass.');
 
     $previousConfig = getenv('CHAMP_CONFIG_DIR');
     putenv('CHAMP_CONFIG_DIR=' . $temp);

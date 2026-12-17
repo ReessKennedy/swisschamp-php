@@ -8,3 +8,5 @@ ssh_port = 22
 auth = "password"
 # OpenSSH will ask for the root password interactively.
 # For key auth later, use auth = "key" and set identity_file instead.
+# Temporary testing only: auth = "password_file" and password = "change-me"
+# stores the SSH password in plaintext. Do not use this on a real machine.
