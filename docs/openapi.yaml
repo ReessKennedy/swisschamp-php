@@ -1,0 +1,153 @@
+openapi: 3.1.0
+info:
+  title: Swiss Champ API
+  version: 0.1.0
+  description: >-
+    Initial HTTP contract for Swiss Champ operations that are suitable for
+    request-and-response API access. This describes a future HTTP adapter;
+    it does not imply that the server is implemented.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Local development server
+tags:
+  - name: Network
+  - name: Git
+paths:
+  /v1/network/whois:
+    get:
+      operationId: networkWhois
+      tags: [Network]
+      summary: Look up domain registration information
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: domain
+          in: query
+          required: true
+          description: Domain name to look up.
+          schema: { type: string, minLength: 1 }
+          example: example.com
+      responses:
+        '200':
+          description: Whois lookup output.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TextResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/InvalidRequest' }
+        '500': { $ref: '#/components/responses/OperationFailed' }
+  /v1/network/traceroute:
+    post:
+      operationId: networkTraceroute
+      tags: [Network]
+      summary: Trace the route to a domain
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DomainRequest' }
+      responses:
+        '200':
+          description: Traceroute output.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TextResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/InvalidRequest' }
+        '500': { $ref: '#/components/responses/OperationFailed' }
+  /v1/git/search-history:
+    post:
+      operationId: gitSearchHistory
+      tags: [Git]
+      summary: Search reachable Git history for literal text
+      description: >-
+        The repository path is resolved by the API host. A future deployment
+        should replace unrestricted paths with an approved workspace identifier.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GitHistorySearchRequest' }
+      responses:
+        '200':
+          description: Search counts grouped by file.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GitHistorySearchResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/InvalidRequest' }
+        '500': { $ref: '#/components/responses/OperationFailed' }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: SwissChampToken
+      description: Token configured in the local API TOML file.
+  schemas:
+    DomainRequest:
+      type: object
+      required: [domain]
+      properties:
+        domain: { type: string, minLength: 1, example: example.com }
+    GitHistorySearchRequest:
+      type: object
+      required: [repo, text]
+      properties:
+        repo:
+          type: string
+          minLength: 1
+          description: Local repository path available to the API host.
+          example: /Users/example/src/project
+        text:
+          type: string
+          minLength: 1
+          description: Literal text to search for.
+          example: example.com
+    TextResult:
+      type: object
+      required: [output]
+      properties:
+        output: { type: string }
+    GitHistorySearchResult:
+      type: object
+      required: [total, files]
+      properties:
+        total: { type: integer, minimum: 0 }
+        files:
+          type: object
+          additionalProperties: { type: integer, minimum: 0 }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        message: { type: string }
+  responses:
+    Unauthorized:
+      description: Missing or invalid API token.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Token is not permitted to use this operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InvalidRequest:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    OperationFailed:
+      description: Operation failed on the API host.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

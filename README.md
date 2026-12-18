@@ -45,6 +45,8 @@ Choose **2. Databases → 1. Connect to PostgreSQL**, then select a named server
 
 For future integrations, add another service TOML file beside `postgres.toml` rather than growing one global file. Keep passwords and tokens in the future shared Keychain credential service, not in TOML. Shared server profiles live in `src/Shared/` so other features can reuse them.
 
+The planned local HTTP adapter uses `config/api.example.toml` copied to `~/.config/champ/api.toml` for development-only bearer tokens. The OpenAPI contract intentionally covers only operations with a clear remote request-and-response shape; it is not an automatic HTTP version of every CLI command.
+
 ## Development
 
 - `champ.php`: the entry point for the menu and direct commands.
@@ -58,6 +60,7 @@ For future integrations, add another service TOML file beside `postgres.toml` ra
 - `config/`: committed TOML templates for the per-service local configuration files.
 - `docs/README.md`: documentation index; detailed workflow guides live beside their feature code.
 - `docs/api-direction.md`: architectural direction for a future REST API and the operation boundary it depends on.
+- `docs/openapi.yaml`: initial HTTP contract for the small set of operations currently suited to API access.
 
 To add a utility, put its workflow under `src/Features/<Area>/`, reuse code from `src/Shared/` when it has a real second use, add its class to `bootstrap.php`, register it in the menu and direct dispatch, and update this README. Keep terminal prompts in the wizard; operations should remain callable without terminal input.
 

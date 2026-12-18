@@ -59,4 +59,8 @@ The API design should also account for authorization, auditability, workspace an
 
 OpenAPI should describe the implemented HTTP surface and provide the endpoint reference for clients. It should not become a second source of truth for workflow behavior. The operation contract and its structured result should remain authoritative, with the OpenAPI document translating that contract into HTTP terms.
 
+The initial contract lives in [openapi.yaml](openapi.yaml). It deliberately includes only the network lookups and read-only Git history search that currently have a clear request-and-response shape. Interactive SSH and PostgreSQL sessions, destructive Git operations, and workflows that need a stronger workspace or job model are not API endpoints yet. This is an explicit rule: add an OpenAPI endpoint only when the workflow makes sense as a safely bounded remote capability.
+
+For initial local experimentation, API bearer tokens may be defined in `~/.config/champ/api.toml`, using [api.example.toml](../config/api.example.toml) as the template. This simple file-based token mechanism is temporary and intended for a trusted local service; a later deployment may replace it with SQLite or a shared credential service without changing the API operation contract.
+
 API versioning, structured errors, long-running operation status, and progress reporting can be decided when an initial endpoint set is selected. Until then, the priority is preserving clean operation boundaries and documenting which capabilities are suitable for remote use.

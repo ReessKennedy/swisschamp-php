@@ -1,0 +1,15 @@
+# Copy this file to ~/.config/champ/api.toml for local API development.
+# Keep the real file private; do not commit generated tokens.
+
+[api]
+bind = "127.0.0.1"
+port = 8080
+
+# Tokens are generated and managed locally for now. The token value is a
+# bearer credential and should be treated like a password.
+[tokens.local-development]
+description = "Local development client"
+token = "replace-with-a-generated-token"
+# Comma-separated until the API configuration parser supports arrays.
+scopes = "network:read,git:read"
+enabled = true
