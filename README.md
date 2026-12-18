@@ -57,6 +57,7 @@ For future integrations, add another service TOML file beside `postgres.toml` ra
 - `src/Features/Servers/`: server selection and SSH connection.
 - `config/`: committed TOML templates for the per-service local configuration files.
 - `docs/README.md`: documentation index; detailed workflow guides live beside their feature code.
+- `docs/api-direction.md`: architectural direction for a future REST API and the operation boundary it depends on.
 
 To add a utility, put its workflow under `src/Features/<Area>/`, reuse code from `src/Shared/` when it has a real second use, add its class to `bootstrap.php`, register it in the menu and direct dispatch, and update this README. Keep terminal prompts in the wizard; operations should remain callable without terminal input.
 
