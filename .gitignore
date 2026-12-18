@@ -12,3 +12,4 @@ docs-swiss-champ-php/
 # Local output.
 /vendor/
 .DS_Store
+.config→
