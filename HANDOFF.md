@@ -1,6 +1,6 @@
 # Handoff
 
-Swiss Champ is a PHP command line toolkit structured to support many independent utilities behind a shared, guided menu. Examples include Git history tools, file-date utilities, and database connections. This map explains how capabilities fit together and where new ones belong.
+Swiss Champ is a PHP command line toolkit structured to support many independent utilities behind a shared, guided menu. Examples include Git history tools, file utilities, and database connections. This map explains how capabilities fit together and where new ones belong.
 
 ## Structure
 

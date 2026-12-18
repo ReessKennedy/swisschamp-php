@@ -12,6 +12,9 @@ final class DirectCli extends Wizard
     public function run(array $arguments): int
     {
         try {
+            if (($arguments[0] ?? '') === 'file-date') {
+                $arguments[0] = 'files';
+            }
             if (in_array($arguments[0] ?? '', ['help', '--help', '-h'], true)) {
                 if (count($arguments) > 3) {
                     throw new RuntimeException('Usage: champ help [category [command]]');
@@ -34,7 +37,8 @@ final class DirectCli extends Wizard
                 'git merge-repository' => $this->mergeRepository($options),
                 'git search-history' => $this->searchHistory($options),
                 'git remove-history-text' => $this->removeHistoryText($options),
-                'file-date apply-front-matter' => $this->applyFrontMatter($options),
+                'files apply-front-matter' => $this->applyFrontMatter($options),
+                'files create' => $this->createFile($options),
                 'database connect-postgres' => $this->connectPostgres($options),
             };
         } catch (Throwable $error) {
@@ -189,6 +193,16 @@ final class DirectCli extends Wizard
         if ($result['invalid'] !== []) {
             echo 'Skipped invalid date_created values: ' . implode(', ', $result['invalid']) . "\n";
         }
+        return 0;
+    }
+
+    /** @param array<string, string|bool> $options */
+    private function createFile(array $options): int
+    {
+        $path = self::expandPath($this->required($options, 'path'));
+        $destination = FileCreation::destination($path);
+        $this->confirmed($options);
+        echo 'Created file: ' . FileCreation::create($destination) . "\n";
         return 0;
     }
 

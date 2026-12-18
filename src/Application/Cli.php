@@ -11,7 +11,7 @@ final class Cli extends Wizard
     public function run(): int
     {
         while (true) {
-            echo "\nSwiss Champ\n  1) Git\n  2) File dates\n  3) Databases\n  ?) Help\n  0) Exit\n";
+            echo "\nSwiss Champ\n  1) Git\n  2) Files\n  3) Databases\n  ?) Help\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;
@@ -23,7 +23,7 @@ final class Cli extends Wizard
             try {
                 $continue = match ($choice) {
                     '1' => (new GitWizard())->run(),
-                    '2' => (new FileDateWizard())->run(),
+                    '2' => (new FilesWizard())->run(),
                     '3' => (new DatabaseWizard())->run(),
                 };
                 if (!$continue) {

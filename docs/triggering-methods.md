@@ -11,10 +11,11 @@ The menu prompts for choices and confirmation. A direct command takes all inputs
 | Merge repositories or selected content | `champ git merge-repository --destination-repo PATH --source-repo PATH --branch NAME --destination-path RELATIVE --yes` (add `--source-path RELATIVE` to merge one file or folder) |
 | Search history | `champ git search-history --repo PATH --text TEXT` |
 | Remove history text | `champ git remove-history-text --repo PATH --text TEXT --yes` |
-| Apply front-matter dates | `champ file-date apply-front-matter --path FILE_OR_FOLDER --yes` |
+| Apply front-matter dates | `champ files apply-front-matter --path FILE_OR_FOLDER --yes` |
+| Create a file | `champ files create --path PATH --yes` |
 | Open PostgreSQL session | `champ database connect-postgres --profile NAME` |
 
-Shell quote paths or text containing spaces. PostgreSQL opens an interactive `psql` session after the profile is selected; the command itself asks no setup questions. Its SSH or database client may still request authentication.
+Shell quote paths or text containing spaces. The earlier `champ file-date apply-front-matter` command remains available as an alias. PostgreSQL opens an interactive `psql` session after the profile is selected; the command itself asks no setup questions. Its SSH or database client may still request authentication.
 
 ## Adding a workflow
 

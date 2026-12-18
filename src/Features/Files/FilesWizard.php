@@ -6,33 +6,52 @@ namespace SwissChamp;
 use RuntimeException;
 use Throwable;
 
-final class FileDateWizard extends Wizard
+final class FilesWizard extends Wizard
 {
     public function run(): bool
     {
-        $this->helpCategory = 'file-date';
+        $this->helpCategory = 'files';
         while (true) {
-            echo FileDateCategory::menu();
-            $choice = $this->ask('Choose a file date command: ');
+            echo FilesCategory::menu();
+            $choice = $this->ask('Choose a file command: ');
             if ($choice === null || $choice === '0') {
                 return false;
             }
             if ($choice === 'b') {
                 return true;
             }
-            if (!array_key_exists($choice, FileDateCategory::commands())) {
-                echo "Please enter 1, b, or 0.\n";
+            if (!array_key_exists($choice, FilesCategory::commands())) {
+                echo "Please enter 1, 2, b, or 0.\n";
                 continue;
             }
             try {
-                $this->helpCommand = 'apply-front-matter';
-                $this->applyFrontMatterDates();
+                $this->helpCommand = $choice === '1' ? 'apply-front-matter' : 'create';
+                if ($choice === '1') {
+                    $this->applyFrontMatterDates();
+                } else {
+                    $this->createFile();
+                }
             } catch (Throwable $error) {
                 fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
             } finally {
                 $this->helpCommand = null;
             }
         }
+    }
+
+    private function createFile(): void
+    {
+        $input = $this->ask('New file path and name (blank to cancel): ');
+        if ($input === null || $input === '') {
+            return;
+        }
+        $path = FileCreation::destination(self::expandPath($input));
+        echo "\nNew empty file: " . $path . "\n";
+        if (strtolower($this->ask('Create this file? [y/N]: ') ?? '') !== 'y') {
+            echo "Cancelled.\n";
+            return;
+        }
+        echo 'Created file: ' . FileCreation::create($path) . "\n";
     }
 
     private function applyFrontMatterDates(): void

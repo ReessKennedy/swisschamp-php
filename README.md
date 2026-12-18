@@ -1,6 +1,6 @@
 # Swiss Champ PHP
 
-A growing PHP command line toolkit with guided menus. Run it from anywhere; each tool asks for the paths it needs.
+A growing PHP command line toolkit with guided menus and direct commands. Run it from anywhere; the menu asks for the paths each tool needs.
 
 Run `champ` for the menu, or `champ help` to see direct commands with named arguments. Enter `?` at a menu or workflow prompt to open Help, where you can read this README or view contextual direct command help. Use `champ help CATEGORY COMMAND` for detailed argument help. Both routes use the same underlying operations. See [triggering methods](docs/triggering-methods.md) for usage and the extension contract.
 
@@ -14,7 +14,8 @@ This installs the PHP launcher as `champ` in `~/.local/bin`, so it can be run fr
 
 | Category | Tool | Guide |
 | --- | --- | --- |
-| File dates | Apply `date_created` front-matter dates | — |
+| Files | Apply `date_created` front-matter dates | — |
+| Files | Create an empty file | [Create a file](src/Features/Files/CreateFile/README.md) |
 | Databases | Connect to PostgreSQL in Docker over SSH | See below |
 | Git | Change the latest commit's date | [Change commit date](src/Features/Git/ChangeCommitDate/README.md) |
 | Git | Extract a folder into a new repository with its history | [Extract folder](src/Features/Git/ExtractFolder/README.md) |
@@ -22,7 +23,7 @@ This installs the PHP launcher as `champ` in `~/.local/bin`, so it can be run fr
 | Git | Search repository history for text | [Search history](src/Features/Git/SearchHistory/README.md) |
 | Git | Remove text from repository history | [Remove history text](src/Features/Git/RemoveHistoryText/README.md) |
 
-Each tool previews its operation before making changes. Confirmation defaults to cancel.
+The guided menu previews changes and asks for confirmation, which defaults to cancel. Direct commands that change data require `--yes`.
 
 ## Requirements
 
@@ -45,7 +46,7 @@ For future integrations, add another service TOML file beside `postgres.toml` ra
 - `champ.php`: the entry point for the menu and direct commands.
 - `src/Application/`: top-level menu, common wizard inputs, and explicit class map in `bootstrap.php`.
 - `src/Shared/`: code used across features, including command execution and file dates.
-- `src/Features/FileDate/`: file-date wizard and front-matter date workflow.
+- `src/Features/Files/`: file workflows, including creation and front-matter dates.
 - `src/Features/Git/`: Git wizard, operations, and feature-local documentation.
 - `src/Features/Databases/`: database wizard and isolated PostgreSQL Bash connector.
 - `config/`: committed TOML templates for the per-service local configuration files.

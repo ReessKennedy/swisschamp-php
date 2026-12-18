@@ -60,12 +60,20 @@ final class CommandCatalog
                     'yes' => 'Rewrite history without a menu confirmation.',
                 ],
             ],
-            'file-date apply-front-matter' => [
+            'files apply-front-matter' => [
                 'summary' => 'Apply date_created values as macOS creation dates.',
-                'usage' => 'champ file-date apply-front-matter --path FILE_OR_FOLDER --yes',
+                'usage' => 'champ files apply-front-matter --path FILE_OR_FOLDER --yes',
                 'options' => [
                     'path' => 'File or folder to process.',
                     'yes' => 'Apply file dates without a menu confirmation.',
+                ],
+            ],
+            'files create' => [
+                'summary' => 'Create an empty file at a new path.',
+                'usage' => 'champ files create --path PATH --yes',
+                'options' => [
+                    'path' => 'Destination path including the new file name; parent folder must exist.',
+                    'yes' => 'Create the file without a menu confirmation.',
                 ],
             ],
             'database connect-postgres' => [
@@ -86,6 +94,9 @@ final class CommandCatalog
 
     public static function help(?string $category = null, ?string $name = null): string
     {
+        if ($category === 'file-date') {
+            $category = 'files';
+        }
         $commands = self::commands();
         if ($name !== null) {
             $key = $category . ' ' . $name;
@@ -99,12 +110,12 @@ final class CommandCatalog
             }
             return implode("\n", $lines) . "\n";
         }
-        if ($category !== null && !in_array($category, ['git', 'file-date', 'database'], true)) {
+        if ($category !== null && !in_array($category, ['git', 'files', 'database'], true)) {
             throw new RuntimeException('Unknown category: ' . $category);
         }
         $title = match ($category) {
             'git' => 'Git',
-            'file-date' => 'File date',
+            'files' => 'Files',
             'database' => 'Database',
             default => 'Swiss Champ',
         };

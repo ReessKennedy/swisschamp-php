@@ -3,17 +3,20 @@ declare(strict_types=1);
 
 namespace SwissChamp;
 
-final class FileDateCategory
+final class FilesCategory
 {
     /** @return array<string, string> */
     public static function commands(): array
     {
-        return ['1' => 'Apply date_created front matter dates'];
+        return [
+            '1' => 'Apply date_created front matter dates',
+            '2' => 'Create a file',
+        ];
     }
 
     public static function menu(): string
     {
-        $lines = ["\nFile date commands"];
+        $lines = ["\nFiles"];
         foreach (self::commands() as $number => $label) {
             $lines[] = '  ' . $number . ') ' . $label;
         }

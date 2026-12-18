@@ -9,6 +9,7 @@ require __DIR__ . '/database.php';
 use SwissChamp\Cli;
 use SwissChamp\FrontMatterDate;
 use SwissChamp\GitRepository;
+use SwissChamp\FileCreation;
 
 function command(array $args, string $cwd, string $input = ''): string
 {
@@ -169,12 +170,42 @@ try {
         && str_contains($output, '--date  New date and time'),
         'Help menu README and contextual command views failed.');
     $output = command([PHP_BINARY, $entry], $launch, "2\n1\n$frontMatterFile\ny\n0\n");
-    check(str_contains($output, 'File date commands') && str_contains($output, 'Applied creation dates: 1'),
+    check(str_contains($output, "\nFiles\n") && str_contains($output, 'Applied creation dates: 1'),
         'Front-matter file-date CLI workflow failed.');
-    $output = command([PHP_BINARY, $entry, 'file-date', 'apply-front-matter', '--path', $frontMatterFile, '--yes'], $launch);
+    $output = command([PHP_BINARY, $entry, 'files', 'apply-front-matter', '--path', $frontMatterFile, '--yes'], $launch);
     check(str_contains($output, 'Applied creation dates: 1'), 'Direct file-date command failed.');
+    $output = command([PHP_BINARY, $entry, 'file-date', 'apply-front-matter', '--path', $frontMatterFile, '--yes'], $launch);
+    check(str_contains($output, 'Applied creation dates: 1'), 'Old file-date command alias failed.');
     rejects(fn () => command([PHP_BINARY, $entry, 'file-date', 'apply-front-matter', '--path', $frontMatterFile], $launch),
         'Direct file-date command changed data without --yes.');
+    $filesHelp = command([PHP_BINARY, $entry, 'help', 'files'], $launch);
+    check(str_contains($filesHelp, 'champ files create --path PATH --yes')
+        && str_contains($filesHelp, 'champ files apply-front-matter'), 'Files category help omitted a workflow.');
+    check(command([PHP_BINARY, $entry, 'help', 'file-date'], $launch) === $filesHelp,
+        'Old file-date help alias failed.');
+    $resolvedLaunch = realpath($launch);
+    $operationFile = $launch . '/operation.txt';
+    check(FileCreation::create($operationFile) === $resolvedLaunch . '/operation.txt' && filesize($operationFile) === 0,
+        'File creation operation did not create an empty file.');
+    rejects(fn () => FileCreation::create($operationFile), 'File creation replaced an existing file.');
+    rejects(fn () => FileCreation::create($launch . '/missing/new.txt'), 'File creation accepted a missing parent folder.');
+    $cancelledFile = $launch . '/cancelled.txt';
+    $output = command([PHP_BINARY, $entry], $launch, "2\n2\n$cancelledFile\nn\n0\n");
+    check(str_contains($output, 'Cancelled.') && !file_exists($cancelledFile),
+        'Guided file creation did not cancel.');
+    $guidedFile = $launch . '/guided.txt';
+    $output = command([PHP_BINARY, $entry], $launch, "2\n2\n$guidedFile\ny\n0\n");
+    check(str_contains($output, 'Created file: ' . $resolvedLaunch . '/guided.txt') && is_file($guidedFile),
+        'Guided file creation failed.');
+    $directFile = $launch . '/direct.txt';
+    rejects(fn () => command([PHP_BINARY, $entry, 'files', 'create', '--path', $directFile], $launch),
+        'Direct file creation succeeded without --yes.');
+    check(!file_exists($directFile), 'Direct file creation changed data without --yes.');
+    $output = command([PHP_BINARY, $entry, 'files', 'create', '--path', $directFile, '--yes'], $launch);
+    check(str_contains($output, 'Created file: ' . $resolvedLaunch . '/direct.txt') && is_file($directFile) && filesize($directFile) === 0,
+        'Direct file creation failed.');
+    rejects(fn () => command([PHP_BINARY, $entry, 'files', 'create', '--path', $directFile, '--yes'], $launch),
+        'Direct file creation replaced an existing file.');
     rejects(fn () => command([PHP_BINARY, $entry, 'git', 'change-commit-date', '--repo', $temp,
         '--date', '2024-01-02 03:04', '--yes', '--unexpected'], $launch), 'Accepted an unknown direct option.');
 
