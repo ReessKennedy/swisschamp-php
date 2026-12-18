@@ -31,6 +31,22 @@ In particular, an interactive SSH or PostgreSQL session is not automatically mad
 
 The API should therefore be a curated capability surface, not an automatic HTTP version of every direct command.
 
+## Relationship to direct commands
+
+The direct commands are a useful starting point for the API because they already require explicit arguments and avoid interactive prompts. An endpoint may correspond closely to a command and translate its request fields into the same operation inputs.
+
+The API should not, however, invoke `champ` as a subprocess or be permanently constrained by shell syntax. Command-line arguments are optimized for local shell use, human-readable output, exit codes, and local filesystem paths. An HTTP API may need typed JSON schemas, structured errors, repository or workspace identifiers, authentication context, audit information, and asynchronous job resources.
+
+The shared contract should therefore be the application operation and its structured inputs and results, not the command-line grammar itself:
+
+```text
+CLI arguments ─┐
+               ├─> shared operation contract ─> workflow operation
+HTTP request  ─┘
+```
+
+Some endpoints can map almost one-to-one to direct commands. Others may represent a longer-running job or a remote resource differently. The CLI should continue to use command-oriented arguments, while the REST API may use resource-oriented request and response schemas when that better represents the workflow. Neither interface should call the other.
+
 ## Credentials and persistence
 
 Remote API access will require a way to create, revoke, and validate access credentials. This is intentionally deferred while Swiss Champ has no database. Credentials must not be placed in source code or ordinary service TOML files.
