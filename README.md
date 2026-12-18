@@ -16,6 +16,8 @@ This installs the PHP launcher as `champ` in `~/.local/bin`, so it can be run fr
 | --- | --- | --- |
 | Files | Apply `date_created` front-matter dates | — |
 | Files | Create an empty file | [Create a file](src/Features/Files/CreateFile/README.md) |
+| Network | Look up domain registration information | [Whois lookup](src/Features/Network/Whois/README.md) |
+| Network | Trace the route to a domain | [Traceroute](src/Features/Network/Traceroute/README.md) |
 | Databases | Connect to PostgreSQL in Docker over SSH | See below |
 | Git | Change the latest commit's date | [Change commit date](src/Features/Git/ChangeCommitDate/README.md) |
 | Git | Extract a folder into a new repository with its history | [Extract folder](src/Features/Git/ExtractFolder/README.md) |
@@ -29,6 +31,7 @@ The guided menu previews changes and asks for confirmation, which defaults to ca
 
 - PHP 8.1+ CLI and Git, available on your `PATH`.
 - OpenSSH for the PostgreSQL connection workflow; Docker and `psql` must be available on the selected server.
+- `whois` and `traceroute` for the Network workflows.
 - Tools 2, 3, and 5 also require [git-filter-repo](https://github.com/newren/git-filter-repo). Install it with `brew install git-filter-repo` on macOS or `pipx install git-filter-repo` with pipx. Check availability with `git filter-repo --version`.
 
 No Composer packages or build step are required. Changes to PHP source are available on the next run. Git tools 1 and 4 work without git-filter-repo; tools 2, 3, and 5 report a missing dependency with installation instructions.
@@ -49,6 +52,7 @@ For future integrations, add another service TOML file beside `postgres.toml` ra
 - `src/Features/Files/`: file workflows, including creation and front-matter dates.
 - `src/Features/Git/`: Git wizard, operations, and feature-local documentation.
 - `src/Features/Databases/`: database wizard and isolated PostgreSQL Bash connector.
+- `src/Features/Network/`: network wizard and domain lookup operations.
 - `config/`: committed TOML templates for the per-service local configuration files.
 - `docs/README.md`: documentation index; detailed workflow guides live beside their feature code.
 

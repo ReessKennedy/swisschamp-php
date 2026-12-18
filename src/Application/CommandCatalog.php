@@ -83,6 +83,20 @@ final class CommandCatalog
                     'profile' => 'Named connection from postgres.toml.',
                 ],
             ],
+            'network whois' => [
+                'summary' => 'Look up registration information for a domain.',
+                'usage' => 'champ network whois --domain NAME',
+                'options' => [
+                    'domain' => 'Domain name, such as example.com.',
+                ],
+            ],
+            'network traceroute' => [
+                'summary' => 'Trace the network route to a domain.',
+                'usage' => 'champ network traceroute --domain NAME',
+                'options' => [
+                    'domain' => 'Domain name, such as example.com.',
+                ],
+            ],
         ];
     }
 
@@ -110,13 +124,14 @@ final class CommandCatalog
             }
             return implode("\n", $lines) . "\n";
         }
-        if ($category !== null && !in_array($category, ['git', 'files', 'database'], true)) {
+        if ($category !== null && !in_array($category, ['git', 'files', 'database', 'network'], true)) {
             throw new RuntimeException('Unknown category: ' . $category);
         }
         $title = match ($category) {
             'git' => 'Git',
             'files' => 'Files',
             'database' => 'Database',
+            'network' => 'Network',
             default => 'Swiss Champ',
         };
         $lines = [$title . ' direct commands',

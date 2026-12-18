@@ -40,6 +40,8 @@ final class DirectCli extends Wizard
                 'files apply-front-matter' => $this->applyFrontMatter($options),
                 'files create' => $this->createFile($options),
                 'database connect-postgres' => $this->connectPostgres($options),
+                'network whois' => $this->whois($options),
+                'network traceroute' => $this->traceroute($options),
             };
         } catch (Throwable $error) {
             fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
@@ -217,6 +219,20 @@ final class DirectCli extends Wizard
             }
         }
         throw new RuntimeException('Unknown PostgreSQL profile: ' . $name);
+    }
+
+    /** @param array<string, string|bool> $options */
+    private function whois(array $options): int
+    {
+        echo WhoisLookup::run($this->required($options, 'domain'));
+        return 0;
+    }
+
+    /** @param array<string, string|bool> $options */
+    private function traceroute(array $options): int
+    {
+        echo TraceRoute::run($this->required($options, 'domain'));
+        return 0;
     }
 
 }

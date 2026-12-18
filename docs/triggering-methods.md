@@ -14,6 +14,8 @@ The menu prompts for choices and confirmation. A direct command takes all inputs
 | Apply front-matter dates | `champ files apply-front-matter --path FILE_OR_FOLDER --yes` |
 | Create a file | `champ files create --path PATH --yes` |
 | Open PostgreSQL session | `champ database connect-postgres --profile NAME` |
+| Whois lookup | `champ network whois --domain example.com` |
+| Traceroute | `champ network traceroute --domain example.com` |
 
 Shell quote paths or text containing spaces. The earlier `champ file-date apply-front-matter` command remains available as an alias. PostgreSQL opens an interactive `psql` session after the profile is selected; the command itself asks no setup questions. Its SSH or database client may still request authentication.
 

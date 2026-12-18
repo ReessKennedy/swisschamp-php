@@ -5,6 +5,7 @@ require __DIR__ . '/../src/Application/bootstrap.php';
 require __DIR__ . '/extraction.php';
 require __DIR__ . '/merge.php';
 require __DIR__ . '/database.php';
+require __DIR__ . '/network.php';
 
 use SwissChamp\Cli;
 use SwissChamp\FrontMatterDate;
@@ -122,7 +123,7 @@ try {
     $output = command([PHP_BINARY, $entry], $launch, "3\n1\n\"$temp\"\n1\n2024-01-02 03:04:05\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && $repo->latest()['hash'] === $after, 'Cancellation changed HEAD.');
     $output = command([PHP_BINARY, $entry], $launch, "9\n3\n1\n$launch/missing\n$launch\n\"$temp\"\n2\n\"file with spaces.txt\"\ny\n0\n");
-    check(str_contains($output, 'Please enter 1, 2, 3, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
+    check(str_contains($output, 'Please enter 1, 2, 3, 4, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
     check(substr_count($output, 'Cannot use that repository:') === 2, 'Invalid repository paths should allow retry.');
     check(str_contains($output, 'Repository: ' . $repo->directory()), 'Preview omitted the selected repository.');
     check((new DateTimeImmutable($repo->latest()['commitDate']))->getTimestamp() === filemtime($file), 'CLI did not use file mtime.');
@@ -144,7 +145,7 @@ try {
     $output = command([PHP_BINARY, $entry], $launch, "3\n1\n");
     check(!str_contains($output, 'Change latest commit date'), 'EOF at repository prompt did not cancel.');
     $output = command([PHP_BINARY, $entry], $temp, '');
-    check(str_contains($output, "1) Files\n  2) Databases\n  3) Git"), 'Root menu order or EOF handling failed.');
+    check(str_contains($output, "1) Files\n  2) Databases\n  3) Git\n  4) Network"), 'Root menu order or EOF handling failed.');
     $output = command([PHP_BINARY, $entry], $temp, "3\n0\n");
     check(str_contains($output, "\nGit commands\n") && !str_contains($output, '\\nGit commands'),
         'Git menu displayed a literal newline escape.');
@@ -248,6 +249,7 @@ try {
     testFolderExtraction($launch, $entry);
     testRepositoryMerge($launch, $entry);
     testDatabaseConnection($temp, $entry);
+    testNetwork($launch, $entry);
 } finally {
     removeDirectory($temp);
     removeDirectory($launch);
