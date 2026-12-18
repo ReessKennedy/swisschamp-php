@@ -46,7 +46,7 @@ function testDatabaseConnection(string $temp, string $entry): void
     putenv('CHAMP_CONFIG_DIR=' . $temp);
     putenv('PATH=' . $fakeBin . ':' . $previousPath);
     try {
-        $output = command([PHP_BINARY, $entry], $temp, "3\nb\n0\n");
+        $output = command([PHP_BINARY, $entry], $temp, "2\nb\n0\n");
         $direct = command([PHP_BINARY, $entry, 'database', 'connect-postgres', '--profile', 'test'], $temp);
     } finally {
         $previousConfig === false ? putenv('CHAMP_CONFIG_DIR') : putenv('CHAMP_CONFIG_DIR=' . $previousConfig);

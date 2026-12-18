@@ -74,7 +74,7 @@ function testFolderExtraction(string $root, string $entry): void
     check($repo->git(['show-ref']) === $refs && $repo->git(['diff', '--cached', '--binary']) === $index
         && $repo->git(['diff', '--binary']) === $working, 'Extraction modified the source.');
 
-    $output = command([PHP_BINARY, $entry], $root, "1\n2\n\"$source/apps/tool\"\n");
+    $output = command([PHP_BINARY, $entry], $root, "3\n2\n\"$source/apps/tool\"\n");
     check(str_contains($output, "\033[31mWarning: this repository has uncommitted changes")
         && !str_contains($output, 'Choose a local branch.'), 'Dirty extraction did not stop immediately.');
     $repo->git(['stash', 'push', '--include-untracked', '-qm', 'dirty test changes']);
@@ -95,10 +95,10 @@ function testFolderExtraction(string $root, string $entry): void
     rejects(fn () => new FolderExtraction($repo, 'main', 'apps/tool', ['apps'], $root . '/bad'), 'Accepted overlapping paths.');
 
     $cancelled = $root . '/cancelled';
-    $output = command([PHP_BINARY, $entry], $root, "1\n2\n\"$source/apps/tool\"\n1\n$cancelled\nn\n0\n");
+    $output = command([PHP_BINARY, $entry], $root, "3\n2\n\"$source/apps/tool\"\n1\n$cancelled\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && !file_exists($cancelled), 'Cancelled extraction created a repository.');
     $cliDestination = $root . '/cli extraction';
-    $output = command([PHP_BINARY, $entry], $root, "1\n2\n\"$source/apps/tool\"\n99\n1\n\"$cliDestination\"\ny\n0\n");
+    $output = command([PHP_BINARY, $entry], $root, "3\n2\n\"$source/apps/tool\"\n99\n1\n\"$cliDestination\"\ny\n0\n");
     check(str_contains($output, 'Please choose a listed branch number.') && str_contains($output, 'Retained commits: 3'), 'CLI extraction failed: ' . $output);
     $followed = new GitRepository($cliDestination);
     check(trim($followed->git(['log', '--reverse', '--format=%s'])) === "First tool\nMixed changes\nUpdated tool", 'Moved file history was not recovered.');

@@ -119,16 +119,16 @@ try {
     check($latest['authorDate'] === $date->format('c') && $latest['commitDate'] === $date->format('c'), 'Both timestamps must match.');
     rejects(fn () => $repo->amendDate($before['hash'], $date), 'Accepted a stale HEAD.');
 
-    $output = command([PHP_BINARY, $entry], $launch, "1\n1\n\"$temp\"\n1\n2024-01-02 03:04:05\nn\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "3\n1\n\"$temp\"\n1\n2024-01-02 03:04:05\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && $repo->latest()['hash'] === $after, 'Cancellation changed HEAD.');
-    $output = command([PHP_BINARY, $entry], $launch, "9\n1\n1\n$launch/missing\n$launch\n\"$temp\"\n2\n\"file with spaces.txt\"\ny\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "9\n3\n1\n$launch/missing\n$launch\n\"$temp\"\n2\n\"file with spaces.txt\"\ny\n0\n");
     check(str_contains($output, 'Please enter 1, 2, 3, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
     check(substr_count($output, 'Cannot use that repository:') === 2, 'Invalid repository paths should allow retry.');
     check(str_contains($output, 'Repository: ' . $repo->directory()), 'Preview omitted the selected repository.');
     check((new DateTimeImmutable($repo->latest()['commitDate']))->getTimestamp() === filemtime($file), 'CLI did not use file mtime.');
     check($index === $git(['diff', '--cached', '--binary']), 'CLI changed the index.');
     mkdir($temp . '/subfolder');
-    $output = command([PHP_BINARY, $entry], $launch, "1\n1\n$temp/subfolder\n1\n2024-01-02T03:04:05Z\ny\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "3\n1\n$temp/subfolder\n1\n2024-01-02T03:04:05Z\ny\n0\n");
     check(str_contains($output, 'Updated commit:'), 'Manual date workflow from outside the repository failed.');
     check((new DateTimeImmutable($repo->latest()['authorDate']))->getTimestamp() === strtotime('2024-01-02T03:04:05Z'), 'Manual date was not applied to the selected repository: ' . $repo->latest()['authorDate']);
     check($index === $git(['diff', '--cached', '--binary']), 'Manual CLI workflow changed the index.');
@@ -139,13 +139,13 @@ try {
         'Direct commit date command failed.');
     check($index === $git(['diff', '--cached', '--binary']), 'Direct commit date command changed the index.');
     $currentHead = $repo->latest()['hash'];
-    $output = command([PHP_BINARY, $entry], $launch, "1\n1\n\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "3\n1\n\n0\n");
     check(!str_contains($output, 'Change latest commit date') && $repo->latest()['hash'] === $currentHead, 'Blank repository input did not cancel.');
-    $output = command([PHP_BINARY, $entry], $launch, "1\n1\n");
+    $output = command([PHP_BINARY, $entry], $launch, "3\n1\n");
     check(!str_contains($output, 'Change latest commit date'), 'EOF at repository prompt did not cancel.');
     $output = command([PHP_BINARY, $entry], $temp, '');
-    check(str_contains($output, 'Swiss Champ'), 'EOF handling failed.');
-    $output = command([PHP_BINARY, $entry], $temp, "1\n0\n");
+    check(str_contains($output, "1) Files\n  2) Databases\n  3) Git"), 'Root menu order or EOF handling failed.');
+    $output = command([PHP_BINARY, $entry], $temp, "3\n0\n");
     check(str_contains($output, "\nGit commands\n") && !str_contains($output, '\\nGit commands'),
         'Git menu displayed a literal newline escape.');
     $allHelp = command([PHP_BINARY, $entry, 'help'], $launch);
@@ -162,14 +162,14 @@ try {
         'Category help aliases differ.');
     rejects(fn () => command([PHP_BINARY, $entry, 'help', 'git', 'not-a-command'], $launch),
         'Unknown workflow help succeeded.');
-    $output = command([PHP_BINARY, $entry], $launch, "?\n1\nb\n1\n?\n2\nb\n1\n?\n2\nb\n\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "?\n1\nb\n3\n?\n2\nb\n1\n?\n2\nb\n\n0\n");
     check(str_contains($output, '  ?) Help')
         && str_contains($output, "1) Read README.md\n  2) Direct command help")
         && str_contains($output, '# Swiss Champ PHP')
         && str_contains($output, 'Git direct commands')
         && str_contains($output, '--date  New date and time'),
         'Help menu README and contextual command views failed.');
-    $output = command([PHP_BINARY, $entry], $launch, "2\n1\n$frontMatterFile\ny\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n1\n$frontMatterFile\ny\n0\n");
     check(str_contains($output, "\nFiles\n") && str_contains($output, 'Applied creation dates: 1'),
         'Front-matter file-date CLI workflow failed.');
     $output = command([PHP_BINARY, $entry, 'files', 'apply-front-matter', '--path', $frontMatterFile, '--yes'], $launch);
@@ -190,11 +190,11 @@ try {
     rejects(fn () => FileCreation::create($operationFile), 'File creation replaced an existing file.');
     rejects(fn () => FileCreation::create($launch . '/missing/new.txt'), 'File creation accepted a missing parent folder.');
     $cancelledFile = $launch . '/cancelled.txt';
-    $output = command([PHP_BINARY, $entry], $launch, "2\n2\n$cancelledFile\nn\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n2\n$cancelledFile\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && !file_exists($cancelledFile),
         'Guided file creation did not cancel.');
     $guidedFile = $launch . '/guided.txt';
-    $output = command([PHP_BINARY, $entry], $launch, "2\n2\n$guidedFile\ny\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "1\n2\n$guidedFile\ny\n0\n");
     check(str_contains($output, 'Created file: ' . $resolvedLaunch . '/guided.txt') && is_file($guidedFile),
         'Guided file creation failed.');
     $directFile = $launch . '/direct.txt';
@@ -220,7 +220,7 @@ try {
         'History search did not count matches in a deleted file.');
     check(\SwissChamp\HistorySearch::search($repo, 'not-present')['total'] === 0,
         'History search reported a false positive.');
-    $output = command([PHP_BINARY, $entry], $launch, "1\n4\n$temp\nneedle\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "3\n4\n$temp\nneedle\n0\n");
     check(str_contains($output, 'Total instances: 2') && str_contains($output, '  sensitive.txt (2)'),
         'CLI history search workflow failed.');
     $output = command([PHP_BINARY, $entry, 'git', 'search-history', '--repo', $temp, '--text', 'needle'], $launch);
@@ -230,11 +230,11 @@ try {
     $git(['add', 'message.txt']);
     $git(['commit', '-qm', 'Commit message contains needle']);
     file_put_contents($temp . '/message.txt', "uncommitted change\n");
-    $output = command([PHP_BINARY, $entry], $launch, "1\n5\n$temp\nneedle\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "3\n5\n$temp\nneedle\n0\n");
     check(str_contains($output, "\033[31mWarning: this repository has uncommitted changes")
         && !str_contains($output, 'Updated HEAD:'), 'Dirty repository warning was not shown immediately.');
     $git(['reset', '--hard', '-q', 'HEAD']);
-    $output = command([PHP_BINARY, $entry], $launch, "1\n5\n$temp\nneedle\ny\n0\n");
+    $output = command([PHP_BINARY, $entry], $launch, "3\n5\n$temp\nneedle\ny\n0\n");
     check(str_contains($output, 'Updated HEAD:') && !str_contains($git(['log', '--all', '--format=%B']), 'needle'),
         'CLI history removal workflow did not rewrite commit messages.');
     check(\SwissChamp\HistorySearch::search($repo, 'needle')['total'] === 0,
