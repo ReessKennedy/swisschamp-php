@@ -42,6 +42,7 @@ final class DirectCli extends Wizard
                 'database connect-postgres' => $this->connectPostgres($options),
                 'network whois' => $this->whois($options),
                 'network traceroute' => $this->traceroute($options),
+                'servers connect' => $this->connectServer($options),
             };
         } catch (Throwable $error) {
             fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
@@ -233,6 +234,19 @@ final class DirectCli extends Wizard
     {
         echo TraceRoute::run($this->required($options, 'domain'));
         return 0;
+    }
+
+    /** @param array<string, string|bool> $options */
+    private function connectServer(array $options): int
+    {
+        $key = $this->required($options, 'server');
+        $servers = ServerProfiles::loadServers(ServerProfiles::defaultDirectory());
+        if (!isset($servers[$key])) {
+            throw new RuntimeException('Unknown server: ' . $key);
+        }
+        $profile = $servers[$key];
+        echo 'Connecting to ' . $profile['name'] . "...\n";
+        return ServerConnection::connect($profile);
     }
 
 }

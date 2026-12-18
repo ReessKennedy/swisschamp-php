@@ -8,7 +8,7 @@ Swiss Champ is a PHP command line toolkit structured to support many independent
 - `src/Application/Cli.php` owns the top-level category menu; `src/Application/DirectCli.php` parses named arguments. `src/Application/HelpMenu.php` offers README and command help; `src/Application/CommandCatalog.php` defines command arguments and generates full or contextual help. `src/Application/Wizard.php` supplies common terminal input and path/date handling.
 - `src/Features/<Area>/` groups related capabilities. Category classes define menu choices; wizards gather input, present confirmations, dispatch selections, and display results.
 - Operations perform the work independently of terminal input. Each workflow can have its own folder containing its operation, README, and supporting scripts. Name folders for tasks, not menu numbers.
-- `src/Shared/` contains infrastructure reused across features. Search for existing helpers before adding one; keep logic local until another feature needs it.
+- `src/Shared/` contains infrastructure reused across features, including server profiles and SSH launching used by Servers and Databases. Search for existing helpers before adding one; keep logic local until another feature needs it.
 - `config/*.example.toml` contains templates. Local settings live in `~/.config/champ/`, overridable with `CHAMP_CONFIG_DIR`. Credentials stay out of source.
 - `tests/run.php` runs the suite, with companion feature tests in `tests/`.
 

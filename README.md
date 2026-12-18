@@ -18,6 +18,7 @@ This installs the PHP launcher as `champ` in `~/.local/bin`, so it can be run fr
 | Files | Create an empty file | [Create a file](src/Features/Files/CreateFile/README.md) |
 | Network | Look up domain registration information | [Whois lookup](src/Features/Network/Whois/README.md) |
 | Network | Trace the route to a domain | [Traceroute](src/Features/Network/Traceroute/README.md) |
+| Servers | Open an SSH session to a configured server | [Connect to a server](src/Features/Servers/Connect/README.md) |
 | Databases | Connect to PostgreSQL in Docker over SSH | See below |
 | Git | Change the latest commit's date | [Change commit date](src/Features/Git/ChangeCommitDate/README.md) |
 | Git | Extract a folder into a new repository with its history | [Extract folder](src/Features/Git/ExtractFolder/README.md) |
@@ -30,7 +31,7 @@ The guided menu previews changes and asks for confirmation, which defaults to ca
 ## Requirements
 
 - PHP 8.1+ CLI and Git, available on your `PATH`.
-- OpenSSH for the PostgreSQL connection workflow; Docker and `psql` must be available on the selected server.
+- OpenSSH for the Servers and PostgreSQL connection workflows; Docker and `psql` must be available on the selected PostgreSQL server.
 - `whois` and `traceroute` for the Network workflows.
 - Tools 2, 3, and 5 also require [git-filter-repo](https://github.com/newren/git-filter-repo). Install it with `brew install git-filter-repo` on macOS or `pipx install git-filter-repo` with pipx. Check availability with `git filter-repo --version`.
 
@@ -38,7 +39,7 @@ No Composer packages or build step are required. Changes to PHP source are avail
 
 ## Local settings and credentials
 
-Create `~/.config/champ/` and copy [servers.example.toml](config/servers.example.toml) to `~/.config/champ/servers.toml` and [postgres.example.toml](config/postgres.example.toml) to `~/.config/champ/postgres.toml`. `servers.toml` contains reusable SSH server definitions; `postgres.toml` refers to a server and contains PostgreSQL connection details. Set `CHAMP_CONFIG_DIR` when you need another configuration directory. `ssh_port` defaults to 22. For a prompt-based test, set `auth = "password"` and omit `identity_file`; OpenSSH will prompt for the root password interactively. A temporary `auth = "password_file"` mode can read `password = "..."` from the TOML file, but it requires `sshpass` and stores the password in plaintext. Use that only on a disposable test machine. Later, use `auth = "key"` with a private key path such as `~/.ssh/id_ed25519`. Normal SSH host-key verification stays enabled.
+Create `~/.config/champ/` and copy [servers.example.toml](config/servers.example.toml) to `~/.config/champ/servers.toml`. Add [postgres.example.toml](config/postgres.example.toml) as `~/.config/champ/postgres.toml` when using PostgreSQL connections. `servers.toml` contains reusable SSH server definitions; `postgres.toml` refers to a server and contains PostgreSQL connection details. Set `CHAMP_CONFIG_DIR` when you need another configuration directory. `ssh_port` defaults to 22. For a prompt-based test, set `auth = "password"` and omit `identity_file`; OpenSSH will prompt for the root password interactively. A temporary `auth = "password_file"` mode can read `password = "..."` from the TOML file, but it requires `sshpass` and stores the password in plaintext. Use that only on a disposable test machine. Later, use `auth = "key"` with a private key path such as `~/.ssh/id_ed25519`. Normal SSH host-key verification stays enabled.
 
 Choose **2. Databases → 1. Connect to PostgreSQL**, then select a named server. Champ runs the isolated Bash script in `src/Features/Databases/Postgres/` to SSH to that server and start interactive `psql` in its Docker container. Type `\q` to leave `psql`. The PostgreSQL server may prompt separately for its database password if its authentication requires one. This first database workflow only opens a connection; it does not run the admin actions in the separate `/Users/reess/Desktop/postgres-connect/postgres-menu.sh` utility.
 
@@ -53,6 +54,7 @@ For future integrations, add another service TOML file beside `postgres.toml` ra
 - `src/Features/Git/`: Git wizard, operations, and feature-local documentation.
 - `src/Features/Databases/`: database wizard and isolated PostgreSQL Bash connector.
 - `src/Features/Network/`: network wizard and domain lookup operations.
+- `src/Features/Servers/`: server selection and SSH connection.
 - `config/`: committed TOML templates for the per-service local configuration files.
 - `docs/README.md`: documentation index; detailed workflow guides live beside their feature code.
 

@@ -97,6 +97,13 @@ final class CommandCatalog
                     'domain' => 'Domain name, such as example.com.',
                 ],
             ],
+            'servers connect' => [
+                'summary' => 'Open an SSH session to a configured server.',
+                'usage' => 'champ servers connect --server NAME',
+                'options' => [
+                    'server' => 'Server key from servers.toml, such as production.',
+                ],
+            ],
         ];
     }
 
@@ -124,7 +131,7 @@ final class CommandCatalog
             }
             return implode("\n", $lines) . "\n";
         }
-        if ($category !== null && !in_array($category, ['git', 'files', 'database', 'network'], true)) {
+        if ($category !== null && !in_array($category, ['git', 'files', 'database', 'network', 'servers'], true)) {
             throw new RuntimeException('Unknown category: ' . $category);
         }
         $title = match ($category) {
@@ -132,6 +139,7 @@ final class CommandCatalog
             'files' => 'Files',
             'database' => 'Database',
             'network' => 'Network',
+            'servers' => 'Servers',
             default => 'Swiss Champ',
         };
         $lines = [$title . ' direct commands',

@@ -16,6 +16,7 @@ The menu prompts for choices and confirmation. A direct command takes all inputs
 | Open PostgreSQL session | `champ database connect-postgres --profile NAME` |
 | Whois lookup | `champ network whois --domain example.com` |
 | Traceroute | `champ network traceroute --domain example.com` |
+| Connect to a server | `champ servers connect --server production` |
 
 Shell quote paths or text containing spaces. The earlier `champ file-date apply-front-matter` command remains available as an alias. PostgreSQL opens an interactive `psql` session after the profile is selected; the command itself asks no setup questions. Its SSH or database client may still request authentication.
 

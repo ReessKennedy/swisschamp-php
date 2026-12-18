@@ -11,13 +11,13 @@ final class Cli extends Wizard
     public function run(): int
     {
         while (true) {
-            echo "\nSwiss Champ\n  1) Files\n  2) Databases\n  3) Git\n  4) Network\n  ?) Help\n  0) Exit\n";
+            echo "\nSwiss Champ\n  1) Files\n  2) Databases\n  3) Git\n  4) Network\n  5) Servers\n  ?) Help\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;
             }
-            if (!in_array($choice, ['1', '2', '3', '4'], true)) {
-                echo "Please enter 1, 2, 3, 4, or 0.\n";
+            if (!in_array($choice, ['1', '2', '3', '4', '5'], true)) {
+                echo "Please enter 1, 2, 3, 4, 5, or 0.\n";
                 continue;
             }
             try {
@@ -26,6 +26,7 @@ final class Cli extends Wizard
                     '2' => (new DatabaseWizard())->run(),
                     '3' => (new GitWizard())->run(),
                     '4' => (new NetworkWizard())->run(),
+                    '5' => (new ServersWizard())->run(),
                 };
                 if (!$continue) {
                     return 0;
