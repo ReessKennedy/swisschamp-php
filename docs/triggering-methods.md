@@ -1,6 +1,6 @@
 # Triggering methods
 
-Swiss Champ has two CLI routes to each workflow. Run `champ` (or `php champ.php`) for the guided menu. Run `champ help` for the direct command list, `champ help git` for one category, or `champ help git extract-folder` for one workflow's arguments. `champ git help` also shows Git commands. In the menu, enter `?` to see direct commands for your current category; at a workflow prompt, `?` shows that workflow's arguments. Enter `??` when a prompt needs the literal value `?`.
+Swiss Champ has two CLI routes to each workflow. Run `champ` (or `php champ.php`) for the guided menu. Run `champ help` for the direct command list, `champ help git` for one category, or `champ help git extract-folder` for one workflow's arguments. `champ git help` also shows Git commands. In the menu or at a workflow prompt, enter `?` to open Help. Choose **1** to read the current root `README.md`, or **2** to see direct command help for your current category or workflow. Enter `??` when a prompt needs the literal value `?`.
 
 The menu prompts for choices and confirmation. A direct command takes all inputs as named arguments, never prompts, and exits with status 0 on success or a nonzero status on failure. Direct commands that change data require `--yes`.
 

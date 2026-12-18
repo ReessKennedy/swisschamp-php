@@ -161,11 +161,13 @@ try {
         'Category help aliases differ.');
     rejects(fn () => command([PHP_BINARY, $entry, 'help', 'git', 'not-a-command'], $launch),
         'Unknown workflow help succeeded.');
-    $output = command([PHP_BINARY, $entry], $launch, "?\n1\n?\n1\n?\n\n0\n");
-    check(str_contains($output, 'Swiss Champ direct commands')
+    $output = command([PHP_BINARY, $entry], $launch, "?\n1\nb\n1\n?\n2\nb\n1\n?\n2\nb\n\n0\n");
+    check(str_contains($output, '  ?) Help')
+        && str_contains($output, "1) Read README.md\n  2) Direct command help")
+        && str_contains($output, '# Swiss Champ PHP')
         && str_contains($output, 'Git direct commands')
         && str_contains($output, '--date  New date and time'),
-        'Menu and workflow contextual help failed.');
+        'Help menu README and contextual command views failed.');
     $output = command([PHP_BINARY, $entry], $launch, "2\n1\n$frontMatterFile\ny\n0\n");
     check(str_contains($output, 'File date commands') && str_contains($output, 'Applied creation dates: 1'),
         'Front-matter file-date CLI workflow failed.');

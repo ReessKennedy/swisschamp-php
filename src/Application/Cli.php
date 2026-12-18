@@ -11,7 +11,7 @@ final class Cli extends Wizard
     public function run(): int
     {
         while (true) {
-            echo "\nSwiss Champ\n  1) Git\n  2) File dates\n  3) Databases\n  ?) Direct command help\n  0) Exit\n";
+            echo "\nSwiss Champ\n  1) Git\n  2) File dates\n  3) Databases\n  ?) Help\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') {
                 return 0;

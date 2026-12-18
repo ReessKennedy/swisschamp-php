@@ -2,7 +2,7 @@
 
 A growing PHP command line toolkit with guided menus. Run it from anywhere; each tool asks for the paths it needs.
 
-Run `champ` for the menu, or `champ help` to see direct commands with named arguments. Enter `?` at a menu or workflow prompt for contextual command help. Use `champ help CATEGORY COMMAND` for detailed argument help. Both routes use the same underlying operations. See [triggering methods](docs/triggering-methods.md) for usage and the extension contract.
+Run `champ` for the menu, or `champ help` to see direct commands with named arguments. Enter `?` at a menu or workflow prompt to open Help, where you can read this README or view contextual direct command help. Use `champ help CATEGORY COMMAND` for detailed argument help. Both routes use the same underlying operations. See [triggering methods](docs/triggering-methods.md) for usage and the extension contract.
 
 ```sh
 make install

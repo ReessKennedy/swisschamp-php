@@ -78,7 +78,7 @@ abstract class Wizard
                 return '?';
             }
             if ($value === '?') {
-                echo "\n" . CommandCatalog::help($this->helpCategory, $this->helpCommand) . "\n";
+                HelpMenu::run($this->helpCategory, $this->helpCommand);
                 continue;
             }
             return $value;
