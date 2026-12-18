@@ -19,6 +19,8 @@ spl_autoload_register(static function (string $class): void {
         'GitCategory' => 'Features/Git/GitCategory.php',
         'GitWizard' => 'Features/Git/GitWizard.php',
         'DatabaseWizard' => 'Features/Databases/DatabaseWizard.php',
+        'PngWizard' => 'Features/Images/PngWizard.php',
+        'PngCompression' => 'Features/Images/PngCompression.php',
         'ServerProfiles' => 'Shared/ServerProfiles.php',
         'Toml' => 'Shared/Toml.php',
         'FolderExtraction' => 'Features/Git/ExtractFolder/FolderExtraction.php',

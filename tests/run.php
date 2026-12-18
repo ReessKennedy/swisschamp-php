@@ -62,6 +62,27 @@ $git = fn (array $args): string => command(array_merge(['git'], $args), $temp);
 $entry = dirname(__DIR__) . '/champ.php';
 try {
     date_default_timezone_set('America/New_York');
+    $png = $launch . '/small image.PNG';
+    $copy = $launch . '/small image-compressed.png';
+    $pixel = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVQI12P4z8AAAAMBAQAY3Y2wAAAAAElFTkSuQmCC');
+    file_put_contents($png, $pixel);
+    $cancel = command([PHP_BINARY, $entry], $launch, "4\n$png\n\n0\n");
+    check(str_contains($cancel, 'Cancelled.') && !file_exists($copy), 'PNG cancellation failed.');
+    file_put_contents($copy, 'existing');
+    rejects(fn () => SwissChamp\PngCompression::compress($png), 'Accepted an existing destination.');
+    check(file_get_contents($copy) === 'existing', 'PNG output was overwritten.');
+    unlink($copy);
+    if (getenv('CHAMP_TEST_PNGQUANT')) {
+        check(SwissChamp\PngCompression::compress($png) === null, 'Saved a larger PNG.');
+        $chunk = static fn (string $type, string $data): string =>
+            pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        $source = substr($pixel, 0, 8) . $chunk('IHDR', pack('NNCCCCC', 64, 64, 8, 2, 0, 0, 0))
+            . $chunk('IDAT', gzcompress(str_repeat("\0", 64 * 193), 0)) . $chunk('IEND', '');
+        file_put_contents($png, $source);
+        command([PHP_BINARY, $entry], $launch, "4\n$png\ny\n0\n");
+        check(file_get_contents($png) === $source && is_file($copy) && filesize($copy) < strlen($source),
+            'PNG compression failed to preserve the original and create a smaller copy.');
+    }
     check(FrontMatterDate::fromString("---\ndate_created: 2021-07-25\ntitle: Test\n---\nBody")?->format('Y-m-d H:i:s')
         === '2021-07-25 00:00:00', 'ISO front-matter date parsing failed.');
     check(FrontMatterDate::fromString("---\ndate_created: 'July 25, 2021 4:30 PM'\n---\n")?->format('Y-m-d H:i:s')
@@ -121,7 +142,7 @@ try {
     $output = command([PHP_BINARY, $entry], $launch, "1\n1\n\"$temp\"\n1\n2024-01-02 03:04:05\nn\n0\n");
     check(str_contains($output, 'Cancelled.') && $repo->latest()['hash'] === $after, 'Cancellation changed HEAD.');
     $output = command([PHP_BINARY, $entry], $launch, "9\n1\n1\n$launch/missing\n$launch\n\"$temp\"\n2\n\"file with spaces.txt\"\ny\n0\n");
-    check(str_contains($output, 'Please enter 1, 2, 3, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
+    check(str_contains($output, 'Please enter 1, 2, 3, 4, or 0.') && str_contains($output, 'Updated commit:'), 'Menu/file workflow failed.');
     check(substr_count($output, 'Cannot use that repository:') === 2, 'Invalid repository paths should allow retry.');
     check(str_contains($output, 'Repository: ' . $repo->directory()), 'Preview omitted the selected repository.');
     check((new DateTimeImmutable($repo->latest()['commitDate']))->getTimestamp() === filemtime($file), 'CLI did not use file mtime.');

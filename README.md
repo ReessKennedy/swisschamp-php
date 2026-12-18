@@ -10,6 +10,7 @@ php /path/to/swiss-champ-php/champ.php
 
 | Category | Tool | Guide |
 | --- | --- | --- |
+| Images | Compress a PNG with pngquant | [Compress PNG](#compress-png) |
 | File dates | Apply `date_created` front-matter dates | — |
 | Databases | Connect to PostgreSQL in Docker over SSH | See below |
 | Git | Change the latest commit's date | [Change commit date](src/Features/Git/ChangeCommitDate/README.md) |
@@ -58,3 +59,11 @@ php tests/run.php
 The tests use temporary repositories. They cover date changes, staged/unstaged preservation, interactive repository selection, and actual history extraction with renames, deleted files, mixed commits, and source integrity. They do not amend or extract this project's repository.
 
 The file-date command scans a file or folder for YAML front matter containing `date_created` and applies recognized values as macOS creation dates. It requires the `SetFile` command from the Xcode Command Line Tools.
+
+## Compress PNG
+
+Install pngquant with `brew install pngquant` or `sudo apt install pngquant`.
+Choose **4. Compress PNG**, enter a static PNG path and review the proposed
+filename. Press Enter to cancel or type `y` to proceed. Color reduction is
+lossy. The tool keeps the original and creates `photo-compressed.png` beside
+`photo.png` only if smaller. Existing files are never replaced.
