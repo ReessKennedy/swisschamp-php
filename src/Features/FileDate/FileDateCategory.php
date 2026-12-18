@@ -18,6 +18,7 @@ final class FileDateCategory
             $lines[] = '  ' . $number . ') ' . $label;
         }
         $lines[] = '  b) ← Back';
+        $lines[] = '  ?) Direct command help';
         $lines[] = '  0) × Exit';
         return implode("\n", $lines) . "\n";
     }

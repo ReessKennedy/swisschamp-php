@@ -10,6 +10,7 @@ final class FileDateWizard extends Wizard
 {
     public function run(): bool
     {
+        $this->helpCategory = 'file-date';
         while (true) {
             echo FileDateCategory::menu();
             $choice = $this->ask('Choose a file date command: ');
@@ -24,9 +25,12 @@ final class FileDateWizard extends Wizard
                 continue;
             }
             try {
+                $this->helpCommand = 'apply-front-matter';
                 $this->applyFrontMatterDates();
             } catch (Throwable $error) {
                 fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
+            } finally {
+                $this->helpCommand = null;
             }
         }
     }

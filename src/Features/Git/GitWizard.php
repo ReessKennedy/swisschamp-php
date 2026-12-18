@@ -10,6 +10,7 @@ final class GitWizard extends Wizard
 {
     public function run(): bool
     {
+        $this->helpCategory = 'git';
         while (true) {
             echo GitCategory::menu();
             $choice = $this->ask('Choose a Git command: ');
@@ -24,6 +25,13 @@ final class GitWizard extends Wizard
                 continue;
             }
             try {
+                $this->helpCommand = match ($choice) {
+                    '1' => 'change-commit-date',
+                    '2' => 'extract-folder',
+                    '3' => 'merge-repository',
+                    '4' => 'search-history',
+                    '5' => 'remove-history-text',
+                };
                 if ($choice === '1') {
                     $this->changeDate();
                 } elseif ($choice === '2') {
@@ -37,6 +45,8 @@ final class GitWizard extends Wizard
                 }
             } catch (Throwable $error) {
                 fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
+            } finally {
+                $this->helpCommand = null;
             }
         }
     }

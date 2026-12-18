@@ -11,6 +11,7 @@ spl_autoload_register(static function (string $class): void {
     $files = [
         'Cli' => 'Application/Cli.php',
         'DirectCli' => 'Application/DirectCli.php',
+        'CommandCatalog' => 'Application/CommandCatalog.php',
         'Wizard' => 'Application/Wizard.php',
         'Command' => 'Shared/Command.php',
         'FrontMatterDate' => 'Shared/FrontMatterDate.php',

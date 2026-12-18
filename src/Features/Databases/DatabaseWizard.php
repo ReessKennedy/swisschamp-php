@@ -7,8 +7,9 @@ final class DatabaseWizard extends Wizard
 {
     public function run(): bool
     {
+        $this->helpCategory = 'database';
         while (true) {
-            echo "\nDatabases\n  1) Connect to PostgreSQL (SSH → Docker)\n  b) Back\n  0) Exit\n";
+            echo "\nDatabases\n  1) Connect to PostgreSQL (SSH → Docker)\n  b) Back\n  ?) Direct command help\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
             if ($choice === null || $choice === '0') return false;
             if ($choice === 'b') return true;
@@ -16,7 +17,12 @@ final class DatabaseWizard extends Wizard
                 echo "Please enter 1, b, or 0.\n";
                 continue;
             }
-            $this->connectPostgres();
+            $this->helpCommand = 'connect-postgres';
+            try {
+                $this->connectPostgres();
+            } finally {
+                $this->helpCommand = null;
+            }
         }
     }
 

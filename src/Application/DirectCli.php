@@ -8,29 +8,26 @@ use Throwable;
 
 final class DirectCli extends Wizard
 {
-    private const OPTIONS = [
-        'git change-commit-date' => ['repo', 'date', 'file', 'yes'],
-        'git extract-folder' => ['source', 'branch', 'destination', 'yes'],
-        'git merge-repository' => ['destination-repo', 'source-repo', 'branch', 'destination-path', 'source-path', 'yes'],
-        'git search-history' => ['repo', 'text'],
-        'git remove-history-text' => ['repo', 'text', 'yes'],
-        'file-date apply-front-matter' => ['path', 'yes'],
-        'database connect-postgres' => ['profile'],
-    ];
-
     /** @param list<string> $arguments */
     public function run(array $arguments): int
     {
-        if (in_array($arguments[0] ?? '', ['help', '--help', '-h'], true)) {
-            echo self::help();
-            return 0;
-        }
         try {
+            if (in_array($arguments[0] ?? '', ['help', '--help', '-h'], true)) {
+                if (count($arguments) > 3) {
+                    throw new RuntimeException('Usage: champ help [category [command]]');
+                }
+                echo CommandCatalog::help($arguments[1] ?? null, $arguments[2] ?? null);
+                return 0;
+            }
+            if (($arguments[1] ?? '') === 'help' && count($arguments) === 2) {
+                echo CommandCatalog::help($arguments[0]);
+                return 0;
+            }
             $command = ($arguments[0] ?? '') . ' ' . ($arguments[1] ?? '');
-            if (!isset(self::OPTIONS[$command])) {
+            if (!isset(CommandCatalog::commands()[$command])) {
                 throw new RuntimeException('Unknown command. Run champ help for available commands.');
             }
-            $options = $this->parseOptions(array_slice($arguments, 2), self::OPTIONS[$command]);
+            $options = $this->parseOptions(array_slice($arguments, 2), CommandCatalog::optionNames($command));
             return match ($command) {
                 'git change-commit-date' => $this->changeCommitDate($options),
                 'git extract-folder' => $this->extractFolder($options),
@@ -208,23 +205,4 @@ final class DirectCli extends Wizard
         throw new RuntimeException('Unknown PostgreSQL profile: ' . $name);
     }
 
-    private static function help(): string
-    {
-        return <<<'HELP'
-Usage: champ [category command options]
-Run champ without arguments for the guided menu.
-
-  champ git change-commit-date --repo PATH (--date DATE | --file PATH) --yes
-  champ git extract-folder --source FOLDER --branch NAME --destination PATH --yes
-  champ git merge-repository --destination-repo PATH --source-repo PATH --branch NAME --destination-path RELATIVE [--source-path RELATIVE] --yes
-  champ git search-history --repo PATH --text TEXT
-  champ git remove-history-text --repo PATH --text TEXT --yes
-  champ file-date apply-front-matter --path FILE_OR_FOLDER --yes
-  champ database connect-postgres --profile NAME
-
-Options may appear in any order. Paths with spaces should be quoted by the shell.
---yes explicitly authorizes a command that changes files or Git history.
-
-HELP;
-    }
 }

@@ -1,6 +1,8 @@
 # Triggering methods
 
-Swiss Champ has two CLI routes to each workflow. Run `champ` (or `php champ.php`) for the guided menu. Run `champ help` for the direct command list. The menu prompts for choices and confirmation. A direct command takes all inputs as named arguments, never prompts, and exits with status 0 on success or a nonzero status on failure. Direct commands that change data require `--yes`.
+Swiss Champ has two CLI routes to each workflow. Run `champ` (or `php champ.php`) for the guided menu. Run `champ help` for the direct command list, `champ help git` for one category, or `champ help git extract-folder` for one workflow's arguments. `champ git help` also shows Git commands. In the menu, enter `?` to see direct commands for your current category; at a workflow prompt, `?` shows that workflow's arguments. Enter `??` when a prompt needs the literal value `?`.
+
+The menu prompts for choices and confirmation. A direct command takes all inputs as named arguments, never prompts, and exits with status 0 on success or a nonzero status on failure. Direct commands that change data require `--yes`.
 
 | Workflow | Direct command |
 | --- | --- |
@@ -16,6 +18,6 @@ Shell quote paths or text containing spaces. PostgreSQL opens an interactive `ps
 
 ## Adding a workflow
 
-Put execution in a terminal-independent operation under `src/Features/<Area>/`. It should accept explicit values, validate execution requirements, throw useful errors, and return a result rather than ask questions or print a menu. An optional progress callback is appropriate for long operations. Put prompts and previews in the category wizard. Add a direct route in `src/Application/DirectCli.php` that parses named options and calls that same operation. Register classes in `bootstrap.php`, document the new command here and in `champ help`, and test both routes. Keep state checks in the operation so a caller cannot bypass them by skipping the wizard.
+Put execution in a terminal-independent operation under `src/Features/<Area>/`. It should accept explicit values, validate execution requirements, throw useful errors, and return a result rather than ask questions or print a menu. An optional progress callback is appropriate for long operations. Put prompts and previews in the category wizard. Add the command's name, usage, argument descriptions, and summary to `src/Application/CommandCatalog.php`; add its handler in `DirectCli.php`. The catalog drives option acceptance and all runtime help views. Register classes in `bootstrap.php`, document an example here, and test both routes and contextual help. Keep state checks in the operation so a caller cannot bypass them by skipping the wizard.
 
 These operations also form the PHP calling surface for other entry points. A future HTTP API can translate requests and responses around them without running the CLI or duplicating workflow logic.

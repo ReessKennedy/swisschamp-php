@@ -10,7 +10,7 @@
 - Put code with a real second use under `src/Shared/`; search for an existing helper before adding one.
 - Keep prompts and confirmations in the CLI wizard. Make the underlying operation callable without terminal input.
 - Every user-facing workflow must support both the guided menu and a direct `champ <category> <command>` route with explicit arguments. Both routes call the same terminal-independent operation. Keep direct commands noninteractive, document their arguments, and require `--yes` for changes.
-- Register new classes in `src/Application/bootstrap.php`, add menu and direct command entries, and update `README.md` and `docs/triggering-methods.md`.
+- Register new classes in `src/Application/bootstrap.php`, add menu and direct command entries, define command arguments and help in `src/Application/CommandCatalog.php`, and update `README.md` and `docs/triggering-methods.md`.
 - Store no credentials in source. Keep local service settings in `~/.config/champ/*.toml`; secrets belong in a shared credential service such as macOS Keychain.
 - Run `php tests/run.php` before committing PHP changes. No compile or install step is needed.
 

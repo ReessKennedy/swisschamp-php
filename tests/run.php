@@ -147,6 +147,25 @@ try {
     $output = command([PHP_BINARY, $entry], $temp, "1\n0\n");
     check(str_contains($output, "\nGit commands\n") && !str_contains($output, '\\nGit commands'),
         'Git menu displayed a literal newline escape.');
+    $allHelp = command([PHP_BINARY, $entry, 'help'], $launch);
+    check(str_contains($allHelp, 'champ git search-history --repo PATH --text TEXT')
+        && str_contains($allHelp, 'champ database connect-postgres --profile NAME'),
+        'Full command help omitted workflows.');
+    $gitHelp = command([PHP_BINARY, $entry, 'help', 'git'], $launch);
+    check(str_contains($gitHelp, 'champ git extract-folder') && !str_contains($gitHelp, 'champ database connect-postgres'),
+        'Category help included the wrong workflows.');
+    $detailHelp = command([PHP_BINARY, $entry, 'help', 'git', 'change-commit-date'], $launch);
+    check(str_contains($detailHelp, '--date  New date and time') && str_contains($detailHelp, '--file  File whose modification date'),
+        'Workflow help omitted argument descriptions.');
+    check(command([PHP_BINARY, $entry, 'git', 'help'], $launch) === $gitHelp,
+        'Category help aliases differ.');
+    rejects(fn () => command([PHP_BINARY, $entry, 'help', 'git', 'not-a-command'], $launch),
+        'Unknown workflow help succeeded.');
+    $output = command([PHP_BINARY, $entry], $launch, "?\n1\n?\n1\n?\n\n0\n");
+    check(str_contains($output, 'Swiss Champ direct commands')
+        && str_contains($output, 'Git direct commands')
+        && str_contains($output, '--date  New date and time'),
+        'Menu and workflow contextual help failed.');
     $output = command([PHP_BINARY, $entry], $launch, "2\n1\n$frontMatterFile\ny\n0\n");
     check(str_contains($output, 'File date commands') && str_contains($output, 'Applied creation dates: 1'),
         'Front-matter file-date CLI workflow failed.');

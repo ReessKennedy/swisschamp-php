@@ -10,6 +10,9 @@ use Throwable;
 
 abstract class Wizard
 {
+    protected ?string $helpCategory = null;
+    protected ?string $helpCommand = null;
+
     public static function parseDate(string $value): DateTimeImmutable
     {
         if (!preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?(?:\s?(?:Z|[+-]\d{2}:\d{2}))?$/D', $value)) {
@@ -64,8 +67,21 @@ abstract class Wizard
 
     protected function ask(string $prompt): ?string
     {
-        echo $prompt;
-        $line = fgets(STDIN);
-        return $line === false ? null : trim($line);
+        while (true) {
+            echo $prompt;
+            $line = fgets(STDIN);
+            if ($line === false) {
+                return null;
+            }
+            $value = trim($line);
+            if ($value === '??') {
+                return '?';
+            }
+            if ($value === '?') {
+                echo "\n" . CommandCatalog::help($this->helpCategory, $this->helpCommand) . "\n";
+                continue;
+            }
+            return $value;
+        }
     }
 }
