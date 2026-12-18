@@ -12,9 +12,21 @@ Swiss Champ is a growing PHP command line toolkit. Its structure supports many i
 - `config/*.example.toml` provides configuration templates. Local settings live in `~/.config/champ/`, overridable with `CHAMP_CONFIG_DIR`. Credentials stay out of source.
 - `tests/run.php` runs the test suite; companion files in `tests/` cover feature workflows.
 
+## How a menu choice reaches the code
+
+Keep the top-level menu short. Add a category when introducing a new family of utilities. A new command in an existing family belongs in its submenu. For example, choosing **Git → Search repo history for text** takes this route.
+
+1. `Cli` opens `GitWizard`. The wizard displays the choices from `GitCategory` and dispatches the selection to `searchHistory()`.
+2. The wizard selects the repository, asks for the text, calls `HistorySearch::search()`, and displays the results. A command can start as a wizard method. `src/Shared/Command.php` runs external processes.
+3. `Git/SearchHistory/` contains the search implementation and its README. Other Git workflows reuse `Git/GitRepository.php`. A helper used only by one workflow stays with it, as in `Git/ExtractFolder/tracer/`.
+
+Check prerequisites as soon as the wizard has enough information. For example, a merge checks the destination for uncommitted changes before asking what to import. History search can proceed with local edits. Keep safeguards in the operation too, especially checks for changes between preview and execution.
+
 ## Building within this structure
 
-Follow the nearest existing feature: add the operation and its wizard flow, register new classes in `bootstrap.php`, and wire the relevant category menu. Add shared code only when another feature needs it. Keep workflow details in a feature-local `README.md` and update the root `README.md` for discovery and setup.
+Follow the nearest existing feature. Register new classes in `bootstrap.php` and update the menu labels, input validation, and wizard dispatch together. In a submenu, `b` returns to the category list and `0` exits. Test the operation directly and exercise the menu route through `champ.php`. Use temporary repositories for tests that rewrite history.
+
+Name workflow folders for the task so menu numbers can change independently. Keep prompts, examples, and limitations in the workflow's `README.md`. Link to it from the root `README.md`, which serves as the command index and setup guide.
 
 Run with `php champ.php`; verify with `php tests/run.php`. PHP changes need no build or Composer install. Consult root `README.md` for runtime requirements and `AGENTS.md` for contributor rules.
 
