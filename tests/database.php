@@ -44,12 +44,17 @@ function testDatabaseConnection(string $temp, string $entry): void
 
     $previousConfig = getenv('CHAMP_CONFIG_DIR');
     putenv('CHAMP_CONFIG_DIR=' . $temp);
+    putenv('PATH=' . $fakeBin . ':' . $previousPath);
     try {
         $output = command([PHP_BINARY, $entry], $temp, "3\nb\n0\n");
+        $direct = command([PHP_BINARY, $entry, 'database', 'connect-postgres', '--profile', 'test'], $temp);
     } finally {
         $previousConfig === false ? putenv('CHAMP_CONFIG_DIR') : putenv('CHAMP_CONFIG_DIR=' . $previousConfig);
+        putenv('PATH=' . $previousPath);
     }
     check(str_contains($output, "\nDatabases\n") && str_contains($output, 'Connect to PostgreSQL'),
         'Database menu was not available.');
+    check(str_contains($direct, 'Connecting to test') && str_contains($direct, 'example.com'),
+        'Direct PostgreSQL command failed.');
     echo "Database connection tests passed: profile validation, SSH argument forwarding, and menu.\n";
 }

@@ -10,22 +10,6 @@ final class Cli extends Wizard
 {
     public function run(): int
     {
-        // Use the machine's local timezone unless the caller explicitly supplies TZ.
-        $zone = getenv('TZ');
-        if ($zone !== false && $zone !== '') {
-            try {
-                date_default_timezone_set((new DateTimeZone($zone))->getName());
-            } catch (Throwable) {
-                fwrite(STDERR, "Invalid TZ environment variable.\n");
-                return 1;
-            }
-        } else {
-            $local = @readlink('/etc/localtime');
-            if ($local !== false && str_contains($local, 'zoneinfo/')) {
-                date_default_timezone_set(explode('zoneinfo/', $local, 2)[1]);
-            }
-        }
-
         while (true) {
             echo "\nSwiss Champ\n  1) Git\n  2) File dates\n  3) Databases\n  0) Exit\n";
             $choice = $this->ask('Choose an option: ');
@@ -47,6 +31,24 @@ final class Cli extends Wizard
                 }
             } catch (Throwable $error) {
                 fwrite(STDERR, 'Error: ' . $error->getMessage() . "\n");
+            }
+        }
+    }
+
+    public static function configureTimezone(): void
+    {
+        // Use the machine's local timezone unless the caller explicitly supplies TZ.
+        $zone = getenv('TZ');
+        if ($zone !== false && $zone !== '') {
+            try {
+                date_default_timezone_set((new DateTimeZone($zone))->getName());
+            } catch (Throwable) {
+                throw new \RuntimeException('Invalid TZ environment variable.');
+            }
+        } else {
+            $local = @readlink('/etc/localtime');
+            if ($local !== false && str_contains($local, 'zoneinfo/')) {
+                date_default_timezone_set(explode('zoneinfo/', $local, 2)[1]);
             }
         }
     }

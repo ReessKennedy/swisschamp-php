@@ -131,6 +131,12 @@ try {
     check(str_contains($output, 'Updated commit:'), 'Manual date workflow from outside the repository failed.');
     check((new DateTimeImmutable($repo->latest()['authorDate']))->getTimestamp() === strtotime('2024-01-02T03:04:05Z'), 'Manual date was not applied to the selected repository: ' . $repo->latest()['authorDate']);
     check($index === $git(['diff', '--cached', '--binary']), 'Manual CLI workflow changed the index.');
+    $output = command([PHP_BINARY, $entry, 'git', 'change-commit-date', '--repo', $temp,
+        '--date', '2024-02-03T04:05:06Z', '--yes'], $launch);
+    check(str_contains($output, 'Updated commit:')
+        && (new DateTimeImmutable($repo->latest()['authorDate']))->getTimestamp() === strtotime('2024-02-03T04:05:06Z'),
+        'Direct commit date command failed.');
+    check($index === $git(['diff', '--cached', '--binary']), 'Direct commit date command changed the index.');
     $currentHead = $repo->latest()['hash'];
     $output = command([PHP_BINARY, $entry], $launch, "1\n1\n\n0\n");
     check(!str_contains($output, 'Change latest commit date') && $repo->latest()['hash'] === $currentHead, 'Blank repository input did not cancel.');
@@ -144,6 +150,12 @@ try {
     $output = command([PHP_BINARY, $entry], $launch, "2\n1\n$frontMatterFile\ny\n0\n");
     check(str_contains($output, 'File date commands') && str_contains($output, 'Applied creation dates: 1'),
         'Front-matter file-date CLI workflow failed.');
+    $output = command([PHP_BINARY, $entry, 'file-date', 'apply-front-matter', '--path', $frontMatterFile, '--yes'], $launch);
+    check(str_contains($output, 'Applied creation dates: 1'), 'Direct file-date command failed.');
+    rejects(fn () => command([PHP_BINARY, $entry, 'file-date', 'apply-front-matter', '--path', $frontMatterFile], $launch),
+        'Direct file-date command changed data without --yes.');
+    rejects(fn () => command([PHP_BINARY, $entry, 'git', 'change-commit-date', '--repo', $temp,
+        '--date', '2024-01-02 03:04', '--yes', '--unexpected'], $launch), 'Accepted an unknown direct option.');
 
     file_put_contents($temp . '/sensitive.txt', "token=needle needle\n");
     $git(['add', 'sensitive.txt']);
@@ -159,6 +171,8 @@ try {
     $output = command([PHP_BINARY, $entry], $launch, "1\n4\n$temp\nneedle\n0\n");
     check(str_contains($output, 'Total instances: 2') && str_contains($output, '  sensitive.txt (2)'),
         'CLI history search workflow failed.');
+    $output = command([PHP_BINARY, $entry, 'git', 'search-history', '--repo', $temp, '--text', 'needle'], $launch);
+    check(str_contains($output, 'Total instances: 2'), 'Direct history search command failed.');
 
     file_put_contents($temp . '/message.txt', "keep needle in this file\n");
     $git(['add', 'message.txt']);

@@ -4,8 +4,8 @@ Swiss Champ is a PHP command line toolkit structured to support many independent
 
 ## Structure
 
-- `champ.php` is the entry point. `src/Application/bootstrap.php` maps classes explicitly to files; register new classes there.
-- `src/Application/Cli.php` owns the top-level category menu. `src/Application/Wizard.php` supplies common terminal input and path/date handling.
+- `champ.php` chooses the guided menu or direct command dispatch. `src/Application/bootstrap.php` maps classes explicitly to files; register new classes there.
+- `src/Application/Cli.php` owns the top-level category menu; `src/Application/DirectCli.php` parses named arguments for commands. `src/Application/Wizard.php` supplies common terminal input and path/date handling.
 - `src/Features/<Area>/` groups related capabilities. Category classes define menu choices; wizards gather input, present confirmations, dispatch selections, and display results.
 - Operations perform the work independently of terminal input. Each workflow can have its own folder containing its operation, README, and supporting scripts. Name folders for tasks, not menu numbers.
 - `src/Shared/` contains infrastructure reused across features. Search for existing helpers before adding one; keep logic local until another feature needs it.
@@ -14,9 +14,9 @@ Swiss Champ is a PHP command line toolkit structured to support many independent
 
 ## Adding a capability
 
-The flow is application menu → category wizard → operation → helpers → result. Add a category for a new family of utilities; add related commands to its submenu. Keep menu labels, input validation, and dispatch consistent. In submenus, `b` goes back and `0` exits.
+The flow is entry point → menu wizard or direct command → operation → helpers → result. Every capability needs both CLI routes, and both must use the same operation. Add a category for a new family of utilities; add related commands to its submenu and to direct dispatch. In submenus, `b` goes back and `0` exits.
 
-Keep interaction in the wizard and execution safeguards in the operation. Check prerequisites early and recheck relevant state before execution. Test operations directly and menu routes through the entry point; use temporary fixtures for destructive workflows.
+Keep interaction in the wizard and execution safeguards in the operation. Direct commands take explicit arguments without prompts; changes require `--yes`. Check prerequisites early and recheck relevant state before execution. Test operations and both CLI routes through the entry point; use temporary fixtures for destructive workflows. See [triggering methods](docs/triggering-methods.md) for command usage and the shared-operation contract.
 
 Run with `php champ.php`; verify with `php tests/run.php`. PHP needs no build or Composer install.
 

@@ -10,6 +10,7 @@ spl_autoload_register(static function (string $class): void {
 
     $files = [
         'Cli' => 'Application/Cli.php',
+        'DirectCli' => 'Application/DirectCli.php',
         'Wizard' => 'Application/Wizard.php',
         'Command' => 'Shared/Command.php',
         'FrontMatterDate' => 'Shared/FrontMatterDate.php',
@@ -19,6 +20,7 @@ spl_autoload_register(static function (string $class): void {
         'GitCategory' => 'Features/Git/GitCategory.php',
         'GitWizard' => 'Features/Git/GitWizard.php',
         'DatabaseWizard' => 'Features/Databases/DatabaseWizard.php',
+        'PostgresConnection' => 'Features/Databases/Postgres/PostgresConnection.php',
         'ServerProfiles' => 'Shared/ServerProfiles.php',
         'Toml' => 'Shared/Toml.php',
         'FolderExtraction' => 'Features/Git/ExtractFolder/FolderExtraction.php',

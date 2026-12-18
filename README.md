@@ -2,6 +2,8 @@
 
 A growing PHP command line toolkit with guided menus. Run it from anywhere; each tool asks for the paths it needs.
 
+Run `champ` for the menu, or `champ help` to see direct commands with named arguments. Both routes use the same underlying operations. See [triggering methods](docs/triggering-methods.md) for usage and the extension contract.
+
 ```sh
 make install
 ```
@@ -40,7 +42,7 @@ For future integrations, add another service TOML file beside `postgres.toml` ra
 
 ## Development
 
-- `champ.php`: the only entry point.
+- `champ.php`: the entry point for the menu and direct commands.
 - `src/Application/`: top-level menu, common wizard inputs, and explicit class map in `bootstrap.php`.
 - `src/Shared/`: code used across features, including command execution and file dates.
 - `src/Features/FileDate/`: file-date wizard and front-matter date workflow.
@@ -49,7 +51,7 @@ For future integrations, add another service TOML file beside `postgres.toml` ra
 - `config/`: committed TOML templates for the per-service local configuration files.
 - `docs/README.md`: documentation index; detailed workflow guides live beside their feature code.
 
-To add a utility, put its workflow under `src/Features/<Area>/`, reuse code from `src/Shared/` when it has a real second use, add its class to `bootstrap.php`, register it in the menu, and update this README. Keep terminal prompts in the wizard; operations should remain callable without terminal input.
+To add a utility, put its workflow under `src/Features/<Area>/`, reuse code from `src/Shared/` when it has a real second use, add its class to `bootstrap.php`, register it in the menu and direct dispatch, and update this README. Keep terminal prompts in the wizard; operations should remain callable without terminal input.
 
 Run the tests with all requirements installed:
 

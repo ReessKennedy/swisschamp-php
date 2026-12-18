@@ -3,8 +3,6 @@ declare(strict_types=1);
 
 namespace SwissChamp;
 
-use RuntimeException;
-
 final class DatabaseWizard extends Wizard
 {
     public function run(): bool
@@ -41,18 +39,8 @@ final class DatabaseWizard extends Wizard
             echo "Choose a listed server number or b.\n";
         }
         $profile = $profiles[(int) $choice - 1];
-        $script = __DIR__ . '/Postgres/postgres-connect.sh';
-        $arguments = [
-            '/bin/bash', $script, $profile['host'], $profile['ssh_user'],
-            (string) $profile['ssh_port'], $profile['ssh_auth'], $profile['ssh_password'], $profile['identity_file'],
-            $profile['postgres_container'], $profile['postgres_user'], $profile['postgres_database'],
-        ];
         echo 'Connecting to ' . $profile['name'] . "...\n";
-        $process = proc_open($arguments, [0 => ['file', '/dev/stdin', 'r'], 1 => STDOUT, 2 => STDERR], $pipes);
-        if (!is_resource($process)) {
-            throw new RuntimeException('Could not start the PostgreSQL connection script.');
-        }
-        $status = proc_close($process);
+        $status = PostgresConnection::connect($profile);
         if ($status !== 0) {
             echo 'Connection ended with status ' . $status . ".\n";
         }
