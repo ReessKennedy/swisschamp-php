@@ -3,8 +3,10 @@
 A growing PHP command line toolkit with guided menus. Run it from anywhere; each tool asks for the paths it needs.
 
 ```sh
-php /path/to/swiss-champ-php/champ.php
+make install
 ```
+
+This installs the PHP launcher as `champ` in `~/.local/bin`, so it can be run from any directory. PHP changes do not require compilation; run `make install` again after changing the launcher or source files.
 
 ## Utilities
 
