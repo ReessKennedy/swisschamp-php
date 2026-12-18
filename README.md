@@ -16,6 +16,7 @@ This installs the PHP launcher as `champ` in `~/.local/bin`, so it can be run fr
 | --- | --- | --- |
 | Files | Apply `date_created` front-matter dates | — |
 | Files | Create an empty file | [Create a file](src/Features/Files/CreateFile/README.md) |
+| Files | Convert macOS `.webloc` files to CSV | [Weblog to CSV](src/Features/Files/WeblocToCsv/README.md) |
 | Network | Look up domain registration information | [Whois lookup](src/Features/Network/Whois/README.md) |
 | Network | Trace the route to a domain | [Traceroute](src/Features/Network/Traceroute/README.md) |
 | Servers | Open an SSH session to a configured server | [Connect to a server](src/Features/Servers/Connect/README.md) |
@@ -30,7 +31,7 @@ The guided menu previews changes and asks for confirmation, which defaults to ca
 
 ## Requirements
 
-- PHP 8.1+ CLI and Git, available on your `PATH`.
+- PHP 8.1+ CLI with SimpleXML and Git, available on your `PATH`.
 - OpenSSH for the Servers and PostgreSQL connection workflows; Docker and `psql` must be available on the selected PostgreSQL server.
 - `whois` and `traceroute` for the Network workflows.
 - Tools 2, 3, and 5 also require [git-filter-repo](https://github.com/newren/git-filter-repo). Install it with `brew install git-filter-repo` on macOS or `pipx install git-filter-repo` with pipx. Check availability with `git filter-repo --version`.
@@ -52,7 +53,7 @@ The planned local HTTP adapter uses `config/api.example.toml` copied to `~/.conf
 - `champ.php`: the entry point for the menu and direct commands.
 - `src/Application/`: top-level menu, common wizard inputs, and explicit class map in `bootstrap.php`.
 - `src/Shared/`: code used across features, including command execution and file dates.
-- `src/Features/Files/`: file workflows, including creation and front-matter dates.
+- `src/Features/Files/`: file workflows, including creation, front-matter dates, and Webloc export.
 - `src/Features/Git/`: Git wizard, operations, and feature-local documentation.
 - `src/Features/Databases/`: database wizard and isolated PostgreSQL Bash connector.
 - `src/Features/Network/`: network wizard and domain lookup operations.

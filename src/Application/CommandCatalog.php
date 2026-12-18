@@ -76,6 +76,15 @@ final class CommandCatalog
                     'yes' => 'Create the file without a menu confirmation.',
                 ],
             ],
+            'files webloc-to-csv' => [
+                'summary' => 'Export macOS Webloc files to a CSV file.',
+                'usage' => 'champ files webloc-to-csv --source FOLDER --destination CSV_PATH --yes',
+                'options' => [
+                    'source' => 'Folder to scan recursively for .webloc files.',
+                    'destination' => 'New CSV file path; its parent folder must exist.',
+                    'yes' => 'Create the CSV without a menu confirmation.',
+                ],
+            ],
             'database connect-postgres' => [
                 'summary' => 'Open an interactive PostgreSQL session through SSH.',
                 'usage' => 'champ database connect-postgres --profile NAME',

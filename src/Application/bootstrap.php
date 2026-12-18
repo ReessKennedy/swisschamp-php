@@ -21,6 +21,7 @@ spl_autoload_register(static function (string $class): void {
         'FilesCategory' => 'Features/Files/FilesCategory.php',
         'FilesWizard' => 'Features/Files/FilesWizard.php',
         'FileCreation' => 'Features/Files/CreateFile/FileCreation.php',
+        'WeblocToCsv' => 'Features/Files/WeblocToCsv/WeblocToCsv.php',
         'GitCategory' => 'Features/Git/GitCategory.php',
         'GitWizard' => 'Features/Git/GitWizard.php',
         'DatabaseWizard' => 'Features/Databases/DatabaseWizard.php',

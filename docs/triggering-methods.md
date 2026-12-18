@@ -13,6 +13,7 @@ The menu prompts for choices and confirmation. A direct command takes all inputs
 | Remove history text | `champ git remove-history-text --repo PATH --text TEXT --yes` |
 | Apply front-matter dates | `champ files apply-front-matter --path FILE_OR_FOLDER --yes` |
 | Create a file | `champ files create --path PATH --yes` |
+| Convert Weblog files to CSV | `champ files webloc-to-csv --source FOLDER --destination CSV_PATH --yes` |
 | Open PostgreSQL session | `champ database connect-postgres --profile NAME` |
 | Whois lookup | `champ network whois --domain example.com` |
 | Traceroute | `champ network traceroute --domain example.com` |

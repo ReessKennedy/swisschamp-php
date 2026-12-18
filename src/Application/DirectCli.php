@@ -39,6 +39,7 @@ final class DirectCli extends Wizard
                 'git remove-history-text' => $this->removeHistoryText($options),
                 'files apply-front-matter' => $this->applyFrontMatter($options),
                 'files create' => $this->createFile($options),
+                'files webloc-to-csv' => $this->weblocToCsv($options),
                 'database connect-postgres' => $this->connectPostgres($options),
                 'network whois' => $this->whois($options),
                 'network traceroute' => $this->traceroute($options),
@@ -206,6 +207,23 @@ final class DirectCli extends Wizard
         $destination = FileCreation::destination($path);
         $this->confirmed($options);
         echo 'Created file: ' . FileCreation::create($destination) . "\n";
+        return 0;
+    }
+
+    /** @param array<string, string|bool> $options */
+    private function weblocToCsv(array $options): int
+    {
+        $source = $this->existingPath($this->required($options, 'source'));
+        if (!is_dir($source)) {
+            throw new RuntimeException('--source must be a folder.');
+        }
+        $destination = self::expandPath($this->required($options, 'destination'));
+        $this->confirmed($options);
+        $result = WeblocToCsv::export($source, $destination, static fn (string $message) => print($message . "\n"));
+        echo 'Total .webloc files found: ' . $result['total'] . "\n";
+        echo 'Successfully processed: ' . $result['success'] . "\n";
+        echo 'Errors: ' . $result['errors'] . "\n";
+        echo 'Output saved to: ' . $result['output'] . "\n";
         return 0;
     }
 

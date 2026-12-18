@@ -208,6 +208,34 @@ try {
         'Direct file creation failed.');
     rejects(fn () => command([PHP_BINARY, $entry, 'files', 'create', '--path', $directFile, '--yes'], $launch),
         'Direct file creation replaced an existing file.');
+
+    $weblocSource = $launch . '/weblocs';
+    mkdir($weblocSource . '/nested', 0777, true);
+    file_put_contents($weblocSource . '/first.webloc', '<?xml version="1.0"?><plist><dict><key>URL</key><string>https://example.com/first</string></dict></plist>');
+    file_put_contents($weblocSource . '/nested/second.WEBLOC', '<?xml version="1.0"?><plist><dict><key>URL</key><string>https://example.com/second,comma</string></dict></plist>');
+    file_put_contents($weblocSource . '/broken.webloc', 'not xml');
+    $weblocCsv = $launch . '/exports/weblocs.csv';
+    mkdir($launch . '/exports');
+    rejects(fn () => command([PHP_BINARY, $entry, 'files', 'webloc-to-csv', '--source', $weblocSource,
+        '--destination', $weblocCsv], $launch), 'Webloc export succeeded without --yes.');
+    check(!file_exists($weblocCsv), 'Webloc export changed data without --yes.');
+    $output = command([PHP_BINARY, $entry, 'files', 'webloc-to-csv', '--source', $weblocSource,
+        '--destination', $weblocCsv, '--yes'], $launch);
+    check(str_contains($output, 'Total .webloc files found: 3')
+        && str_contains($output, 'Successfully processed: 2')
+        && str_contains($output, 'Errors: 1')
+        && is_file($weblocCsv), 'Direct Webloc export failed.');
+    $csv = file_get_contents($weblocCsv);
+    check($csv !== false && str_contains($csv, 'Filename,URL,"Creation Date","Relative Path"')
+        && str_contains($csv, 'first.webloc,https://example.com/first')
+        && str_contains($csv, 'second.WEBLOC,"https://example.com/second,comma"')
+        && str_contains($csv, 'broken.webloc,"[ERROR: Could not extract URL]"'), 'Webloc CSV contents were incorrect.');
+    rejects(fn () => command([PHP_BINARY, $entry, 'files', 'webloc-to-csv', '--source', $weblocSource,
+        '--destination', $weblocCsv, '--yes'], $launch), 'Webloc export replaced an existing CSV.');
+    $guidedWeblocCsv = $launch . '/guided-weblocs.csv';
+    $output = command([PHP_BINARY, $entry], $launch, "1\n3\n$weblocSource\n$guidedWeblocCsv\ny\n0\n");
+    check(str_contains($output, 'Output saved to: ' . realpath($launch) . '/guided-weblocs.csv')
+        && is_file($guidedWeblocCsv), 'Guided Webloc export failed.');
     rejects(fn () => command([PHP_BINARY, $entry, 'git', 'change-commit-date', '--repo', $temp,
         '--date', '2024-01-02 03:04', '--yes', '--unexpected'], $launch), 'Accepted an unknown direct option.');
 

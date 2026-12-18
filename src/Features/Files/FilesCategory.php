@@ -11,6 +11,7 @@ final class FilesCategory
         return [
             '1' => 'Apply date_created front matter dates',
             '2' => 'Create a file',
+            '3' => 'Weblog to CSV',
         ];
     }
 
